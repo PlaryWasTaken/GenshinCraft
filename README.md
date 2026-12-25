@@ -61,7 +61,7 @@ The plugin bundles these files and only creates missing copies on startup:
 | --- | --- |
 | `config.yml` | Element state duration, reactions, damage, formulas, visual effects, ambient events, protection, armor, and general settings. |
 | `items.yml` | Item materials, types, weapon damage, visions, and lunar/stellar modifiers. |
-| `artifacts.yml` | Artifact sets, stats, models, and enhancement cost. |
+| `artifacts.yml` | Artifact sets, stats, models, mob drops, and enhancement cost. |
 | `placeholders.yml` | PlaceholderAPI text and display formats. |
 | `bonuselementperclass.yml` | Optional MMOCore class-based elemental bonuses. |
 | `regions/regions.yml` | Custom regions created with the region commands. |
@@ -92,6 +92,8 @@ For example:
 Each player can equip one artifact per slot: Flower of Life, Plume of Death, Sands of Eon, Goblet of Eonothem, and Circlet of Logos. Open the menu with `/genshin artifacts` or by right-clicking the air with an artifact. Click a piece in your inventory to equip it, left-click an equipped piece to remove it, and right-click it to enhance it with experience levels. Equipped artifacts are saved with the player and are kept on death.
 
 A piece rolls one to five stars, a main stat allowed for its slot, and up to four substats. Pieces with three, four, or five stars start with one, two, or three substats. Every enhancement adds four levels, raises the main stat, and adds or strengthens a substat. The maximum level is four times the number of stars. Set bonuses unlock at the piece counts configured in `artifacts.yml`.
+
+Hostile mobs killed by a player can drop artifacts. The `drops` section of `artifacts.yml` sets the chance, Looting bonus, star weights, sets, and per-mob overrides. Mobs from spawners drop none by default, and the mob drops game rule is respected.
 
 - `attack`, `physical-damage`, `<element>-damage`, and criticals multiply direct melee and projectile hits. Projectiles use the values from launch.
 - `reaction-damage` and the per-reaction set bonuses multiply reaction damage and Crystallize shields.

@@ -21,6 +21,28 @@ models:
   goblet: minecraft:decorated_pot
   circlet: minecraft:golden_helmet
 
+# Artifacts dropped by mobs that a player kills. Hostile mobs use the values below.
+drops:
+  enabled: true
+  # Mobs from monster spawners drop nothing unless this is true.
+  spawner-mobs: false
+  # Percent chance per kill, plus the bonus for each level of Looting.
+  chance: 2
+  looting-bonus: 0.5
+  # Relative weight of each star count.
+  stars: { 1: 35, 2: 30, 3: 22, 4: 10, 5: 3 }
+  # Set IDs that can drop. An empty list means every set.
+  sets: []
+  # Per-mob overrides. Omitted values use the ones above; passive mobs drop only when listed.
+  mobs:
+    blaze: { chance: 4, sets: [crimson_witch, lavawalker] }
+    stray: { chance: 4, sets: [blizzard_strayer] }
+    breeze: { chance: 8, sets: [viridescent_venerer] }
+    evoker: { chance: 15, stars: { 3: 60, 4: 35, 5: 5 } }
+    elder_guardian: { chance: 50, stars: { 4: 75, 5: 25 }, sets: [heart_of_depth] }
+    warden: { chance: 100, stars: { 4: 50, 5: 50 } }
+    wither: { chance: 100, stars: { 4: 50, 5: 50 } }
+
 # Possible main stats per slot, with their value on a fully enhanced five-star piece.
 main-stats:
   flower: { health: 10 }

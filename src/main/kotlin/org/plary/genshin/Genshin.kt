@@ -8,6 +8,7 @@ import org.bukkit.entity.Entity
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.java.JavaPlugin
 import org.plary.genshin.ambient.AmbientManager
+import org.plary.genshin.artifact.ArtifactDrops
 import org.plary.genshin.artifact.ArtifactManager
 import org.plary.genshin.artifact.ArtifactMenu
 import org.plary.genshin.artifact.ArtifactRules
@@ -99,6 +100,7 @@ open class Genshin : JavaPlugin() {
             server.pluginManager.registerEvents(PluginListener(this), this)
             server.pluginManager.registerEvents(VisionRegions(this), this)
             server.pluginManager.registerEvents(ArtifactMenu(this), this)
+            server.pluginManager.registerEvents(ArtifactDrops(this), this)
             val command = GenshinCommand(this)
             requireNotNull(getCommand("genshin")) { "Missing genshin command in plugin.yml" }.apply {
                 setExecutor(command)

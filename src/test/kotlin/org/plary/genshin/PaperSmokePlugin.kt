@@ -116,6 +116,16 @@ class PaperSmokePlugin : JavaPlugin(), Listener {
                 }
             }
 
+            verify("artifact drop checks behave on Paper") {
+                check(org.bukkit.inventory.ItemStack.empty().getEnchantmentLevel(org.bukkit.enchantments.Enchantment.LOOTING) == 0)
+                val mob = mob()
+                check(mob.entitySpawnReason != org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER)
+                val spawned = mob.world.spawn(mob.location, org.bukkit.entity.Zombie::class.java, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER)
+                this.spawned += spawned
+                check(spawned.entitySpawnReason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER)
+                check(genshin.artifacts.rules.drops.enabled)
+            }
+
             verify("plugin items stay separate in a Paper inventory") {
                 val inventory = server.createInventory(null, 9)
                 val first = genshin.items.create("vision_pyro")

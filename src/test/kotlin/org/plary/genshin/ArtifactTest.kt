@@ -116,7 +116,8 @@ class ArtifactTest {
         val file = File(plugin.dataFolder, "artifacts.yml")
         val original = file.readText()
         for ((path, value) in listOf("sets.crimson_witch.bonuses.6.stats.attack" to 5, "sets.crimson_witch.bonuses.2.stats.luck" to 5,
-            "sets.crimson_witch.bonuses.4.reactions.boom" to 5, "sub-stats.attack" to -1, "models.sands" to "bad model", "main-stats.plume" to null)) {
+            "sets.crimson_witch.bonuses.4.reactions.boom" to 5, "sub-stats.attack" to -1, "models.sands" to "bad model", "main-stats.plume" to null,
+            "drops.chance" to 101, "drops.stars.6" to 1, "drops.sets" to listOf("missing"), "drops.mobs.unicorn.chance" to 5)) {
             file.writeText(original)
             val config = YamlConfiguration.loadConfiguration(file).apply { set(path, value) }
             config.save(file)
@@ -195,6 +196,48 @@ class ArtifactTest {
         assertEquals(6.0, taken(DamageCause.LAVA), 1e-9)
         assertEquals(10.0, taken(DamageCause.LIGHTNING), 1e-9)
         assertEquals(10.0, taken(DamageCause.FALL), 1e-9)
+    }
+
+    @Test fun `drop tables honour chance looting stars and sets`() {
+        val random = Random(3)
+        val drops = rules.drops
+        assertNull(drops.table(EntityType.COW, false))
+        assertEquals(drops.default, drops.table(EntityType.ZOMBIE, true))
+        assertEquals(drops.default.stars, drops.table(EntityType.BLAZE, true)!!.stars)
+        fun rate(looting: Int) = (1..20000).count { rules.rollDrop(drops.default, looting, random) != null } / 200.0
+        assertEquals(2.0, rate(0), 0.5)
+        assertEquals(3.5, rate(3), 0.6)
+        val guardian = drops.table(EntityType.ELDER_GUARDIAN, true)!!.copy(chance = 100.0)
+        val rolled = List(2000) { rules.rollDrop(guardian, 0, random)!! }
+        assertEquals(setOf("heart_of_depth"), rolled.map { it.set }.toSet())
+        assertEquals(setOf(4, 5), rolled.map { it.stars }.toSet())
+        assertEquals(0.25, rolled.count { it.stars == 5 } / 2000.0, 0.05)
+        assertNull(rules.rollDrop(guardian.copy(chance = 0.0), 3, random))
+    }
+
+    @Test fun `only player kills of eligible mobs add a drop`() {
+        val file = File(plugin.dataFolder, "artifacts.yml")
+        // MockBukkit cannot tell whether a mob came from a spawner, so allow both here.
+        YamlConfiguration.loadConfiguration(file).apply { set("drops.chance", 100); set("drops.spawner-mobs", true) }.save(file)
+        plugin.reloadAll()
+        val world = server.addSimpleWorld("drops")
+        val player = server.addPlayer()
+        player.inventory.setItemInMainHand(ItemStack(Material.IRON_SWORD))
+        fun drops(type: EntityType, killer: Player?, prepare: (org.bukkit.entity.LivingEntity) -> Unit = {}): Int {
+            val mob = world.spawnEntity(Location(world, 0.0, 80.0, 0.0), type) as org.bukkit.entity.LivingEntity
+            mob.killer = killer
+            prepare(mob)
+            val source = org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build()
+            val event = org.bukkit.event.entity.EntityDeathEvent(mob, source, mutableListOf<ItemStack>())
+            server.pluginManager.callEvent(event)
+            return event.drops.count(plugin.artifacts::isArtifact)
+        }
+        assertEquals(1, drops(EntityType.ZOMBIE, player))
+        assertEquals(0, drops(EntityType.ZOMBIE, null))
+        assertEquals(0, drops(EntityType.COW, player))
+        assertEquals(0, drops(EntityType.ZOMBIE, player) { plugin.markTemporary(it) })
+        world.setGameRule(org.bukkit.GameRules.MOB_DROPS, false)
+        assertEquals(0, drops(EntityType.ZOMBIE, player))
     }
 
     @Test fun `give command checks permission and placeholders report artifacts`() {

@@ -2,6 +2,7 @@ package org.plary.genshin.artifact
 
 import org.bukkit.NamespacedKey
 import org.bukkit.configuration.ConfigurationSection
+import org.bukkit.entity.EntityType
 import org.plary.genshin.element.Element
 import org.plary.genshin.element.Reaction
 import org.plary.genshin.util.number
@@ -35,7 +36,7 @@ data class ArtifactRules(
     val enabled: Boolean, val baseCritDamage: Double, val xpLevels: Int,
     val models: Map<ArtifactSlot, NamespacedKey>,
     val mainStats: Map<ArtifactSlot, Map<ArtifactStat, Double>>,
-    val subStats: Map<ArtifactStat, Double>, val sets: Map<String, ArtifactSet>,
+    val subStats: Map<ArtifactStat, Double>, val sets: Map<String, ArtifactSet>, val drops: DropRules,
 ) {
     /** Starts at 20% of the maximum and grows linearly; stars scale the maximum. */
     fun mainValue(artifact: Artifact): Double = (mainStats[artifact.slot]?.get(artifact.main) ?: 0.0) *
@@ -106,6 +107,18 @@ data class ArtifactRules(
                 }
                 ArtifactSet(id, config.getString("$path.name", id)!!, bonuses.sortedBy { it.pieces })
             }
+            fun table(path: String, default: DropTable): DropTable {
+                val stars = values("$path.stars") { key -> key.toIntOrNull()?.takeIf { it in 1..5 } }.ifEmpty { default.stars }
+                require(stars.values.sum() > 0.0) { "artifacts.yml: '$path.stars' needs a weight above 0." }
+                val ids = if (config.contains("$path.sets")) config.getStringList("$path.sets") else default.sets
+                ids.forEach { id -> require(id in sets) { "artifacts.yml: '$path.sets' has unknown set '$id'." } }
+                return DropTable(value("$path.chance", default.chance, 100.0), stars, ids)
+            }
+            val defaultDrops = table("drops", DropTable(0.0, mapOf(1 to 1.0), emptyList()))
+            val mobs = config.getConfigurationSection("drops.mobs")?.getKeys(false).orEmpty().associate { key ->
+                val type = EntityType.entries.firstOrNull { it.name.equals(key, true) && it.isAlive && it != EntityType.PLAYER }
+                requireNotNull(type) { "artifacts.yml: 'drops.mobs' has unknown mob '$key'." } to table("drops.mobs.$key", defaultDrops)
+            }
             return ArtifactRules(
                 config.getBoolean("enabled", true), value("base-crit-damage", 50.0),
                 value("enhancement.xp-levels", 5.0).toInt(),
@@ -118,7 +131,9 @@ data class ArtifactRules(
                         require(it.isNotEmpty()) { "artifacts.yml: 'main-stats.${slot.key}' needs at least one stat." }
                     }
                 },
-                values("sub-stats", ArtifactStat::parse), sets)
+                values("sub-stats", ArtifactStat::parse), sets,
+                DropRules(config.getBoolean("drops.enabled", false), config.getBoolean("drops.spawner-mobs", false),
+                    value("drops.looting-bonus", 0.0, 100.0), defaultDrops, mobs))
         }
     }
 }
