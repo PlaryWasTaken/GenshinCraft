@@ -74,7 +74,8 @@ class ReactionsManager(private val plugin: Genshin) {
                     it.transformation = Transformation(Vector3f(-0.25f, -0.25f, -0.25f), Quaternionf(), Vector3f(0.5f), Quaternionf())
                     it.isGlowing = true
                 }
-                crystals += ShieldCrystal(display, (input.extra["attack_damage"] ?: 0.0) * org.plary.genshin.formula.DamageFormula.masteryBonus(input.extra["elemental_mastery"] ?: 0.0),
+                crystals += ShieldCrystal(display, (input.extra["attack_damage"] ?: 0.0) * org.plary.genshin.formula.DamageFormula.masteryBonus(input.extra["elemental_mastery"] ?: 0.0) *
+                    plugin.artifacts.reactionMultiplier(sourceId, reaction),
                     plugin.ticks + cfg.getLong("parameters.crystallize.duration-ticks", 100).coerceIn(1, 1728000))
             }
             Reaction.FREEZE -> {

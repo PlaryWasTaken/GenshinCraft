@@ -105,6 +105,17 @@ class PaperSmokePlugin : JavaPlugin(), Listener {
                 check(gnosis.itemMeta.lore()!!.any { serializer.serialize(it) == "Elemental Mastery: 100" })
             }
 
+            verify("artifact items keep their data, model and stack limit on Paper") {
+                for (slot in org.plary.genshin.artifact.ArtifactSlot.entries) {
+                    val artifact = genshin.artifacts.rules.roll("crimson_witch", slot, 5)
+                    val item = org.bukkit.inventory.ItemStack.deserializeBytes(genshin.artifacts.create(artifact).serializeAsBytes())
+                    check(genshin.artifacts.read(item) == artifact)
+                    check(item.maxStackSize == 1 && genshin.items.isPluginItem(item))
+                    check(item.itemMeta.itemModel == genshin.artifacts.rules.models[slot])
+                    check(!genshin.artifacts.isArtifact(genshin.artifacts.icon(artifact)))
+                }
+            }
+
             verify("plugin items stay separate in a Paper inventory") {
                 val inventory = server.createInventory(null, 9)
                 val first = genshin.items.create("vision_pyro")

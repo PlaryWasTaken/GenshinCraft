@@ -10,7 +10,7 @@ softdepend: [WorldGuard, WorldEdit, Citizens, MMOCore, PlaceholderAPI]
 commands:
   genshin:
     description: Elemental combat, items, regions and configuration
-    usage: /genshin <reload|register|element|putelement|give|region|removeholo|weaponeffect|armorstatus|artifactstatus|pos1|pos2|createregion|deleteregion|listregions|bonuselement>
+    usage: /genshin <reload|register|element|putelement|give|region|removeholo|weaponeffect|armorstatus|artifacts|giveartifact|pos1|pos2|createregion|deleteregion|listregions|bonuselement>
     aliases: [tg]
 permissions:
   genshin.reload:
@@ -31,8 +31,10 @@ permissions:
     default: true
   genshin.armorstatus:
     default: true
-  genshin.artifactstatus:
+  genshin.artifacts:
     default: true
+  genshin.giveartifact:
+    default: op
   genshin.regions:
     default: op
   genshin.bonuselement:
@@ -49,6 +51,7 @@ permissions:
       genshin.removeholo: true
       genshin.weaponeffect: true
       genshin.armorstatus: true
-      genshin.artifactstatus: true
+      genshin.artifacts: true
+      genshin.giveartifact: true
       genshin.regions: true
       genshin.bonuselement: true

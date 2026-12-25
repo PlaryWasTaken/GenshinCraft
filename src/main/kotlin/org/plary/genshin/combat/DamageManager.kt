@@ -63,7 +63,8 @@ class DamageManager(private val plugin: Genshin) {
             Reaction.SWIRL -> Element.ANEMO
             Reaction.QUICKEN, Reaction.SPREAD, Reaction.BLOOM, Reaction.ROOTS, Reaction.LUNAR_BLOOM -> Element.DENDRO
         }
-        val damage = calculate(reaction, input, target is Player) * resistanceMultiplier(type)
+        val damage = calculate(reaction, input, target is Player) * resistanceMultiplier(type) *
+            plugin.artifacts.reactionMultiplier(sourceId, reaction) * ((target as? Player)?.let { plugin.artifacts.totals(it).resistanceMultiplier(type) } ?: 1.0)
         if (damage <= 0) return false
         hits[key] = plugin.ticks + icd
         val source = sourceId?.let(Bukkit::getEntity)?.takeIf { it.isValid && it.world == target.world }

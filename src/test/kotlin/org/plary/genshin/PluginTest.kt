@@ -195,18 +195,6 @@ class PluginTest {
         assertEquals(2.0, plugin.damage.multiplier(reaction))
     }
 
-    @Test fun `bonus slot works with both current and earlier default names`() {
-        val player = server.addPlayer()
-        val rune = ItemStack(Material.PAPER).apply { editMeta { it.lore(listOf(component(
-            plugin.config.getStringList("artifact.bonus.lore").first().replace("<x>", "6")))) } }
-        player.inventory.setItem(13, rune)
-        for (name in listOf("Bonus", "Bono")) {
-            plugin.config.set("artifact.slots.5", name)
-            plugin.equipment.reload()
-            assertEquals(16, plugin.equipment.total(player, Element.PYRO, 10), name)
-        }
-    }
-
     @Test fun `regions can be listed and deleted and stay deleted after reload`() {
         val player = server.addPlayer().apply { isOp = true }
         for (command in listOf("pos1", "pos2", "createregion Spawn")) server.dispatchCommand(player, "genshin $command")
@@ -231,24 +219,14 @@ class PluginTest {
         assertNull(plugin.items.itemId(ItemStack(Material.STICK)))
     }
 
-    @Test fun `slot effects follow the configured slot and live equipment`() {
+    @Test fun `armor effects need the same lore on all four pieces`() {
         val player = server.addPlayer()
-        val rune = ItemStack(Material.PAPER).apply { editMeta { it.lore(listOf(component("&cFireproof"))) } }
-        player.inventory.setItem(11, rune)
-        assertTrue(plugin.equipment.active(player, EquipmentEffect.FIREPROOF))
-        player.inventory.setItem(11, null)
-        player.inventory.setItem(10, rune)
+        plugin.config.set("effects.armor", true)
+        fun piece(type: Material) = ItemStack(type).apply { editMeta { it.lore(listOf(component("&cFireproof"))) } }
+        player.inventory.setArmorContents(arrayOf(piece(Material.IRON_BOOTS), piece(Material.IRON_LEGGINGS), piece(Material.IRON_CHESTPLATE), null))
         assertFalse(plugin.equipment.active(player, EquipmentEffect.FIREPROOF))
-    }
-
-    @Test fun `offhand artifacts are counted once and disabled artifacts give no bonus`() {
-        val player = server.addPlayer()
-        plugin.config.set("artifact.use-inventory-slots", false)
-        val rune = ItemStack(Material.PAPER).apply { editMeta { it.lore(listOf(component("&6❖&fElemental application increase &6&lElemental&8: &a6"))) } }
-        player.inventory.setItemInOffHand(rune)
-        assertEquals(16, plugin.equipment.total(player, Element.PYRO, 10))
-        plugin.config.set("effects.artifact", false)
-        assertEquals(10, plugin.equipment.total(player, Element.PYRO, 10))
+        player.inventory.helmet = piece(Material.IRON_HELMET)
+        assertTrue(plugin.equipment.active(player, EquipmentEffect.FIREPROOF))
     }
 
     @Test fun `exact placeholders remain reachable before prefix handlers`() {

@@ -3,6 +3,7 @@ package org.plary.genshin.integration
 import me.clip.placeholderapi.expansion.PlaceholderExpansion
 import org.bukkit.OfflinePlayer
 import org.plary.genshin.Genshin
+import org.plary.genshin.artifact.ArtifactStat
 import org.plary.genshin.element.Element
 import org.plary.genshin.element.Reaction
 import org.plary.genshin.util.legacyText
@@ -41,8 +42,6 @@ class GenshinExpansion(private val plugin: Genshin) : PlaceholderExpansion() {
         val weapon = plugin.items.weapon(player.inventory.itemInMainHand)
         val currentElement = state?.element ?: weapon?.element
         val currentAmount = state?.amount ?: weapon?.amount ?: 0
-        val bonuses = plugin.equipment.bonuses(player)
-        val artifact = bonuses.entries.maxByOrNull { it.value.flat + it.value.percent }
         fun symbol(element: Element?) = element?.let { text("elements.symbols.${it.key}", it.symbol) }.orEmpty()
         fun composed(template: String, element: Element?, amount: Int): String = legacyText(template
             .replace("{symbol}", symbol(element)).replace("{element}", element?.key ?: "none").replace("{amount}", "$amount"))
@@ -57,19 +56,21 @@ class GenshinExpansion(private val plugin: Genshin) : PlaceholderExpansion() {
             "weapon_element_symbol" -> return legacyText(symbol(weapon?.element))
             "weapon_element_amount" -> return "${weapon?.amount ?: 0}"
             "weapon_element_text" -> return composed(text("elements.texts.weapon", "{symbol} {element} x{amount}"), weapon?.element, weapon?.amount ?: 0)
-            "artifact_bonus_element" -> return artifact?.key?.key ?: legacyText(text("defaults.no-artifact-bonus", "none"))
-            "artifact_bonus_amount" -> return "${roundedAmount(artifact?.value?.flat ?: 0.0)}"
-            "artifact_bonus_text" -> return composed(text("elements.texts.artifact_bonus", "{element} +{amount}"), artifact?.key, roundedAmount(artifact?.value?.flat ?: 0.0))
+            "artifact_count" -> return "${plugin.artifacts.equipped(player).size}"
+            "artifact_sets" -> return legacyText(plugin.artifacts.rules.activeBonuses(plugin.artifacts.equipped(player).values)
+                .map { (set, _) -> set.name }.distinct().joinToString("&7, ").ifEmpty { text("defaults.no-artifact-set", "none") })
             "bonuselement_active" -> return plugin.equipment.hasTemporary(player).toString()
-            "aplication_total_element_in_hand" -> return weapon?.let { "${plugin.equipment.total(player, it.element, it.amount, it.element == Element.ELEMENTAL)}" } ?: "0"
+            "aplication_total_element_in_hand" -> return weapon?.let { "${plugin.equipment.total(player, it.element, it.amount)}" } ?: "0"
         }
+        if (key.startsWith("artifact_stat_")) return ArtifactStat.parse(key.removePrefix("artifact_stat_").replace('_', '-'))
+            ?.let { it.format(plugin.artifacts.totals(player)[it]) }
         for (prefix in listOf("aplication_element_", "application_element_", "element_amount_", "element_text_", "bonus_element_", "element_")) {
             if (!key.startsWith(prefix)) continue
             val element = Element.parse(key.removePrefix(prefix)) ?: return null
             val base = if (state?.element == element) state.amount else if (weapon?.element == element) weapon.amount else 0
             val amount = roundedAmount(base + plugin.integrations.perLevel(player, element))
             return when (prefix) {
-                "aplication_element_", "application_element_" -> "${plugin.equipment.total(player, element, if (weapon?.element == element || weapon?.element == Element.ELEMENTAL) weapon.amount else 0, weapon?.element == Element.ELEMENTAL)}"
+                "aplication_element_", "application_element_" -> "${plugin.equipment.total(player, element, if (weapon?.element == element || weapon?.element == Element.ELEMENTAL) weapon.amount else 0)}"
                 "element_amount_" -> "$amount"
                 "bonus_element_" -> {
                     val multiplier = plugin.equipment.temporary(player, element)?.multiplier ?: 1.0

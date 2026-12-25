@@ -1,0 +1,94 @@
+# Artifact sets, stats and enhancement. Players equip five pieces with /genshin artifacts.
+#
+# Stats: health and elemental-mastery are flat. Everything else is a percentage:
+# attack, crit-rate, crit-damage, reaction-damage, physical-damage,
+# <element>-damage and <element>-resistance (resistance is capped at 75).
+# All values must be between 0 and 1000.
+enabled: true
+
+# Extra damage of a critical hit before any crit-damage stat.
+base-crit-damage: 50
+
+enhancement:
+  # Experience levels spent per +4 step. A piece reaches +4 for every star.
+  xp-levels: 5
+
+# Item model shown for each slot. Resource pack models work too.
+models:
+  flower: minecraft:poppy
+  plume: minecraft:feather
+  sands: minecraft:clock
+  goblet: minecraft:decorated_pot
+  circlet: minecraft:golden_helmet
+
+# Possible main stats per slot, with their value on a fully enhanced five-star piece.
+main-stats:
+  flower: { health: 10 }
+  plume: { attack: 20 }
+  sands: { attack: 20, elemental-mastery: 80, health: 8 }
+  goblet:
+    physical-damage: 30
+    anemo-damage: 25
+    cryo-damage: 25
+    dendro-damage: 25
+    electro-damage: 25
+    geo-damage: 25
+    hydro-damage: 25
+    pyro-damage: 25
+  circlet: { crit-rate: 20, crit-damage: 40, elemental-mastery: 80 }
+
+# Highest value of a single substat roll on a five-star piece. Rolls land between 70% and 100%.
+sub-stats: { health: 1, attack: 3, elemental-mastery: 10, crit-rate: 3, crit-damage: 6 }
+
+# Bonuses unlock at the listed number of equipped pieces. "reactions" accepts any reaction key.
+sets:
+  gladiators_finale:
+    name: "<#e8b04b>Gladiator's Finale</#e8b04b>"
+    bonuses:
+      2: { stats: { attack: 18 } }
+      4: { stats: { physical-damage: 35 } }
+  wanderers_troupe:
+    name: "<#b8e986>Wanderer's Troupe</#b8e986>"
+    bonuses:
+      2: { stats: { elemental-mastery: 80 } }
+      4: { stats: { reaction-damage: 20 } }
+  crimson_witch:
+    name: "<#ff6655>Crimson Witch of Flames</#ff6655>"
+    bonuses:
+      2: { stats: { pyro-damage: 15 } }
+      4: { reactions: { overload: 40, burning: 40, burgeon: 40, vaporize: 15, melt: 15 } }
+  thundering_fury:
+    name: "<#c88cff>Thundering Fury</#c88cff>"
+    bonuses:
+      2: { stats: { electro-damage: 15 } }
+      4: { reactions: { overload: 40, electrocharged: 40, superconduct: 40, hyperbloom: 40, aggravate: 20 } }
+  viridescent_venerer:
+    name: "<#8ce6ff>Viridescent Venerer</#8ce6ff>"
+    bonuses:
+      2: { stats: { anemo-damage: 15 } }
+      4: { reactions: { swirl: 60, stellar-swirl: 30 } }
+  blizzard_strayer:
+    name: "<#9fffff>Blizzard Strayer</#9fffff>"
+    bonuses:
+      2: { stats: { cryo-damage: 15 } }
+      4: { stats: { crit-rate: 20 } }
+  heart_of_depth:
+    name: "<#55bfff>Heart of Depth</#55bfff>"
+    bonuses:
+      2: { stats: { hydro-damage: 15 } }
+      4: { stats: { attack: 30 } }
+  deepwood_memories:
+    name: "<#8cff8c>Deepwood Memories</#8cff8c>"
+    bonuses:
+      2: { stats: { dendro-damage: 15 } }
+      4: { reactions: { bloom: 40, quicken: 40, spread: 20, roots: 40 } }
+  archaic_petra:
+    name: "<#ffcc55>Archaic Petra</#ffcc55>"
+    bonuses:
+      2: { stats: { geo-damage: 15 } }
+      4: { reactions: { crystallize: 40, lunar-crystallize: 30 } }
+  lavawalker:
+    name: "<#ff9955>Lavawalker</#ff9955>"
+    bonuses:
+      2: { stats: { pyro-resistance: 40 } }
+      4: { stats: { attack: 25 } }

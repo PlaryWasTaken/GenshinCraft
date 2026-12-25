@@ -8,6 +8,9 @@ import org.bukkit.entity.Entity
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.java.JavaPlugin
 import org.plary.genshin.ambient.AmbientManager
+import org.plary.genshin.artifact.ArtifactManager
+import org.plary.genshin.artifact.ArtifactMenu
+import org.plary.genshin.artifact.ArtifactRules
 import org.plary.genshin.combat.BloomManager
 import org.plary.genshin.combat.DamageManager
 import org.plary.genshin.combat.Protection
@@ -39,6 +42,8 @@ open class Genshin : JavaPlugin() {
     lateinit var items: ItemManager
         private set
     lateinit var equipment: EquipmentManager
+        private set
+    lateinit var artifacts: ArtifactManager
         private set
     lateinit var protection: Protection
         private set
@@ -73,11 +78,12 @@ open class Genshin : JavaPlugin() {
 
     override fun onEnable() {
         try {
-            for (resource in listOf("config.yml", "items.yml", "placeholders.yml", "bonuselementperclass.yml", "regions/regions.yml")) {
+            for (resource in listOf("config.yml", "items.yml", "artifacts.yml", "placeholders.yml", "bonuselementperclass.yml", "regions/regions.yml")) {
                 if (!File(dataFolder, resource).exists()) saveResource(resource, false)
             }
             items = ItemManager(this)
             equipment = EquipmentManager(this)
+            artifacts = ArtifactManager(this)
             protection = Protection(this)
             holograms = Holograms(this)
             infusionVisuals = InfusionVisuals(this)
@@ -92,6 +98,7 @@ open class Genshin : JavaPlugin() {
             Bukkit.getWorlds().flatMap { it.entities }.filter(::isTemporary).forEach { it.remove() }
             server.pluginManager.registerEvents(PluginListener(this), this)
             server.pluginManager.registerEvents(VisionRegions(this), this)
+            server.pluginManager.registerEvents(ArtifactMenu(this), this)
             val command = GenshinCommand(this)
             requireNotNull(getCommand("genshin")) { "Missing genshin command in plugin.yml" }.apply {
                 setExecutor(command)
@@ -117,6 +124,7 @@ open class Genshin : JavaPlugin() {
         val classes = readYaml("bonuselementperclass.yml")
         val definitions = items.parse(itemConfig)
         val regionBoxes = regions.read(config)
+        val artifactRules = ArtifactRules.parse(readYaml("artifacts.yml"))
         if (started) {
             server.scheduler.cancelTasks(this)
             clearRuntime()
@@ -126,9 +134,11 @@ open class Genshin : JavaPlugin() {
         items.load(itemConfig, definitions)
         placeholderConfig = placeholders
         classBonuses = classes
-        equipment.reload()
+        ArtifactMenu.closeAll()
+        artifacts.load(artifactRules)
         damage.clear()
-        if (config.getBoolean("effects.armor", true) && config.getBoolean("effects.artifact", false)) logger.warning("Both armor and artifacts are enabled; artifacts take priority.")
+        if (listOf("artifact", "effects.artifact", "inventory.artifacts").any(config::contains))
+            logger.warning("config.yml still has settings for the removed lore artifacts. They are ignored; see artifacts.yml.")
         if (started) startTick()
     }
 
@@ -174,6 +184,7 @@ open class Genshin : JavaPlugin() {
     override fun onDisable() {
         server.scheduler.cancelTasks(this)
         if (::infusionVisuals.isInitialized) Bukkit.getOnlinePlayers().forEach(infusionVisuals::clear)
+        if (::artifacts.isInitialized) { ArtifactMenu.closeAll(); artifacts.disable() }
         expansion?.unregister()
         expansion = null
         clearRuntime()

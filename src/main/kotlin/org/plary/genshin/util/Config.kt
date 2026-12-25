@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.configuration.ConfigurationSection
-import java.text.Normalizer
 import java.util.Locale
 
 private val legacy = LegacyComponentSerializer.builder().character('&').hexColors().useUnusualXRepeatedCharacterHexFormat().build()
@@ -22,8 +21,6 @@ fun component(text: String): Component = if (miniTags.containsMatchIn(text)) {
 } else legacy.deserialize(text.replace('§', '&'))
 fun legacyText(text: String): String = sectionLegacy.serialize(component(text))
 fun normalizedName(text: String): String = legacyText(text)
-fun unaccent(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
-    .replace(Regex("\\p{M}"), "").lowercase(Locale.ROOT)
 
 fun number(value: Any?, default: Double = 0.0): Double {
     val parsed = when (value) {
@@ -51,9 +48,3 @@ fun durationTicks(value: String): Long {
 }
 
 fun roundedAmount(value: Double): Int = Math.round(value.coerceIn(0.0, Int.MAX_VALUE.toDouble())).toInt()
-
-/** Percentages in lore accept 10%, 10, or 0.1. An explicit % always means percent. */
-fun chance(value: String): Double {
-    val amount = number(value.replace("%", ""))
-    return (if ('%' in value || amount > 1) amount / 100.0 else amount).coerceIn(0.0, 1.0)
-}

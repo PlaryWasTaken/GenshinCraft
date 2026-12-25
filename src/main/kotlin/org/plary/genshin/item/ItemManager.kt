@@ -75,7 +75,7 @@ class ItemManager(private val plugin: Genshin) {
     fun itemId(item: ItemStack?): String? = definition(item)?.id
 
     fun isPluginItem(item: ItemStack?): Boolean =
-        item?.itemMeta?.persistentDataContainer?.has(itemKey, PersistentDataType.STRING) == true
+        item?.itemMeta?.persistentDataContainer?.has(itemKey, PersistentDataType.STRING) == true || plugin.artifacts.isArtifact(item)
 
     fun weapon(item: ItemStack?): Weapon? = definition(item)?.takeIf { it.property == "weapon" }?.weapon
 

@@ -40,7 +40,7 @@ class ElementsManager(private val plugin: Genshin) {
         if (randomWeapon && sourceId != null && !cooldowns.ready(sourceId, "random-weapon", plugin.ticks)) return false
         val element = if (randomWeapon) Element.base.random() else requested
         if (plugin.blooms.isCore(target.uniqueId)) {
-            val amount = if (adjustBonus && source is Player) plugin.equipment.total(source, element, baseAmount, randomWeapon) else baseAmount
+            val amount = if (adjustBonus && source is Player) plugin.equipment.total(source, element, baseAmount) else baseAmount
             val activated = plugin.blooms.activate(target.uniqueId, element, amount, sourceId, mastery ?: if (ambient) 0.0 else amount.toDouble())
             if (activated && randomWeapon && sourceId != null) markRandomWeapon(sourceId)
             return activated
@@ -54,7 +54,7 @@ class ElementsManager(private val plugin: Genshin) {
         val previous = state(id)
         if (!plugin.config.getBoolean("aplying-other-elements-single-player", true) && source is Player && previous?.sourceId == sourceId && previous.element != element) return false
         if (target is Player && plugin.equipment.blocks(target, element, ambient)) return false
-        val amount = if (adjustBonus && source is Player) plugin.equipment.total(source, element, baseAmount, randomWeapon) else baseAmount
+        val amount = if (adjustBonus && source is Player) plugin.equipment.total(source, element, baseAmount) else baseAmount
         if (amount <= 0) return false
         val currentMastery = (mastery ?: if (ambient) 0.0 else amount.toDouble()).coerceIn(0.0, 1_000_000.0)
         val oldModifier = modifier(id)
