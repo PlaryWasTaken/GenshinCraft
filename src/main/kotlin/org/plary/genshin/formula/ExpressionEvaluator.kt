@@ -9,9 +9,7 @@ object ExpressionEvaluator {
     fun evaluate(expression: String, variables: Map<String, Double>): Double {
         require(expression.length <= 4096) { "Formula is too long" }
         var normalized = expression.lowercase(Locale.ROOT).replace(',', '.')
-        aliases.values.forEach { (alias, canonical) ->
-            normalized = normalized.replace(Regex("(?<![a-z0-9_])${Regex.escape(alias)}(?![a-z0-9_])"), canonical)
-        }
+        aliases.patterns.forEach { (pattern, canonical) -> normalized = normalized.replace(pattern, canonical) }
         val vars = variables.mapKeys { (key, _) -> aliases.values[key.lowercase(Locale.ROOT)] ?: key.lowercase(Locale.ROOT) }
         return Parser(normalized, vars).parse()
     }
@@ -19,13 +17,15 @@ object ExpressionEvaluator {
     private class ElementAliases {
         val values = buildMap {
             listOf("pyro", "hydro", "cryo", "electro", "dendro", "anemo", "geo").forEach {
-                put("amount-$it", "amount$it")
+                put("amount-$it", "amount_$it")
             }
             put("pulse-multiplier", "pulse_multiplier")
-            put("new-electro", "newElectro")
-            put("electro_nuevo", "newElectro")
-            put("new-dendro", "newDendro")
-            put("dendro_nuevo", "newDendro")
+            for (element in listOf("electro", "dendro")) {
+                for (alias in listOf("new-$element", "new$element", "${element}_nuevo")) put(alias, "new_$element")
+            }
+        }
+        val patterns = values.map { (alias, canonical) ->
+            Regex("(?<![a-z0-9_])${Regex.escape(alias)}(?![a-z0-9_])") to canonical
         }
     }
 

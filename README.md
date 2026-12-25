@@ -9,7 +9,8 @@ Genshin is a Kotlin plugin for **Paper 1.21.11** that adds configurable elementa
 - Standard reactions: Frozen, Crystallize, Melt, Electro-Charged, Burning, Overload, Superconduct, Swirl, Vaporize, Quicken, Aggravate, Spread, Bloom, Hyperbloom, Burgeon, and Roots.
 - Optional celestial reactions for items with a lunar or stellar modifier: Lunar Crystallize, Lunar Bloom, Lunar Charged, Stellar Conduct, and Stellar Swirl.
 - Configurable reaction damage, per-element and physical resistance, formulas, cooldowns, durations, particles, and holograms.
-- Artifact and armor lore effects, temporary elemental bonuses, and optional MMOCore class-level bonuses.
+- Five-slot artifacts with main stats, substats, enhancement, and set bonuses.
+- Armor lore effects, temporary elemental bonuses, and optional MMOCore class-level bonuses.
 - Ambient Geo storms, Dendro breezes, and Pyro heat events, with custom-region and optional WorldGuard controls.
 - Persistent item IDs, projectile element snapshots, custom regions, and PlaceholderAPI placeholders.
 
@@ -31,7 +32,7 @@ The shaded `-all.jar` includes Kotlin. Do not install the plain JAR by itself.
 
 ## Commands and permissions
 
-The main command is `/genshin`, with `/tg` as an alias. Administrative permissions default to operators; status and weapon effect commands are available to everyone by default.
+The main command is `/genshin`, with `/tg` as an alias. Administrative permissions default to operators; status, artifact, vision region, and weapon effect commands are available to everyone by default.
 
 | Command | Permission | Description |
 | --- | --- | --- |
@@ -43,9 +44,12 @@ The main command is `/genshin`, with `/tg` as an alias. Administrative permissio
 | `/genshin bonuselement <element> <multiplier> <playerName\|players> [duration]` | `genshin.bonuselement` | Grant a temporary elemental multiplier. |
 | `/genshin weaponeffect [on\|off]` | `genshin.weaponeffect` | Toggle your weapon infusion particles. |
 | `/genshin armorstatus` | `genshin.armorstatus` | Show active armor effects. |
-| `/genshin artifactstatus` | `genshin.artifactstatus` | Show active artifact effects and bonuses. |
+| `/genshin artifacts` | `genshin.artifacts` | Equip, remove, and enhance your artifacts. |
+| `/genshin giveartifact <set> <slot\|random> [player] [stars]` | `genshin.giveartifact` | Give a freshly rolled artifact (five stars by default). |
 | `/genshin removeholo [radius]` | `genshin.removeholo` | Remove nearby plugin holograms. |
+| `/genshin region` | `genshin.region` | Choose the regional appearance of your vision. |
 | `/genshin pos1`, `/genshin pos2`, `/genshin createregion <name>` | `genshin.regions` | Define and save a custom region. |
+| `/genshin listregions`, `/genshin deleteregion <name>` | `genshin.regions` | List or delete custom regions. |
 
 `genshin.*` grants every plugin permission. Durations accept tick or second notation such as `100t` or `10s`.
 
@@ -55,13 +59,14 @@ The plugin bundles these files and only creates missing copies on startup:
 
 | File | Purpose |
 | --- | --- |
-| `config.yml` | Element state duration, reactions, damage, formulas, visual effects, ambient events, protection, armor, artifacts, and general settings. |
+| `config.yml` | Element state duration, reactions, damage, formulas, visual effects, ambient events, protection, armor, and general settings. |
 | `items.yml` | Item materials, types, weapon damage, visions, and lunar/stellar modifiers. |
+| `artifacts.yml` | Artifact sets, stats, models, mob drops, and enhancement cost. |
 | `placeholders.yml` | PlaceholderAPI text and display formats. |
 | `bonuselementperclass.yml` | Optional MMOCore class-based elemental bonuses. |
 | `regions/regions.yml` | Custom regions created with the region commands. |
 
-Times are measured in server ticks (20 ticks per second) unless a setting explicitly says otherwise. Existing configuration files are not overwritten when the plugin updates; merge new defaults manually when needed.
+Times are measured in server ticks (20 ticks per second) unless a setting explicitly says otherwise. Existing configuration files are not overwritten when the plugin updates; merge new defaults manually when needed. A reload validates every file first; if any file is invalid, the running configuration stays active.
 
 ### Items
 
@@ -71,7 +76,7 @@ A configured weapon uses its `damage` value as base damage on melee and projecti
 
 Items may define `elemental-damage-percent` from 0 to 1000. It increases direct elemental hit damage; a vision and the physical weapon it infuses add their bonuses. Physical damage and reaction damage are unaffected. The bonus is snapshotted at launch for projectiles. Lunar and stellar visions show Moonlit and Stellar in their lore.
 
-Mastery belongs to the wielder and is snapshotted at the hit, or at launch for projectiles. Equipment bonuses are included. When the same wielder applies both elements, the lower of the two snapshots is used. When different wielders are involved, the triggering wielder's snapshot is used; environmental triggers use the existing application snapshot. Reaction damage and Crystallize shield strength are multiplied by `1 + EM / (EM + 1050)`. Items show configured mastery in lore and glow above 50 EM. Newly given items have a maximum stack size of one and cannot be used in crafting, autocrafting, or smithing. Bundled visions have 1 mastery and gnoses are visions with 100 mastery.
+Mastery belongs to the wielder and is snapshotted at the hit, or at launch for projectiles. Equipment bonuses are included. When the same wielder applies both elements, the lower of the two snapshots is used. When different wielders are involved, the triggering wielder's snapshot is used; environmental triggers use the existing application snapshot. Reaction damage and Crystallize shield strength are multiplied by `1 + EM / (EM + 1050)`. Items show configured mastery in lore and glow above 50 EM. Newly given items have a maximum stack size of one and cannot be used in crafting, autocrafting, or smithing. Anvils cannot rename an item to match another registered item. Bundled visions have 1 mastery and gnoses are visions with 100 mastery.
 
 This is a breaking item configuration change: rename `damage-type` to `item-type`, add `item-property`, and set `damage` for weapons. Reload the plugin after editing. `/genshin register` creates a physical weapon definition from the held item's material. Custom reaction formulas retain their amount variables and also receive `elemental_mastery`. Resistances are configured under `damage.resistance` in `config.yml`.
 
@@ -81,6 +86,22 @@ For example:
 /genshin give vision_pyro
 /genshin give gnosis_hydro PlayerName
 ```
+
+### Artifacts
+
+Each player can equip one artifact per slot: Flower of Life, Plume of Death, Sands of Eon, Goblet of Eonothem, and Circlet of Logos. Open the menu with `/genshin artifacts` or by right-clicking the air with an artifact. Click a piece in your inventory to equip it, left-click an equipped piece to remove it, and right-click it to enhance it with experience levels. Equipped artifacts are saved with the player and are kept on death.
+
+A piece rolls one to five stars, a main stat allowed for its slot, and up to four substats. Pieces with three, four, or five stars start with one, two, or three substats. Every enhancement adds four levels, raises the main stat, and adds or strengthens a substat. The maximum level is four times the number of stars. Set bonuses unlock at the piece counts configured in `artifacts.yml`.
+
+Hostile mobs killed by a player can drop artifacts. The `drops` section of `artifacts.yml` sets the chance, Looting bonus, star weights, sets, and per-mob overrides. Mobs from spawners drop none by default, and the mob drops game rule is respected.
+
+- `attack`, `physical-damage`, `<element>-damage`, and criticals multiply direct melee and projectile hits. Projectiles use the values from launch.
+- `reaction-damage` and the per-reaction set bonuses multiply reaction damage and Crystallize shields.
+- `elemental-mastery` adds to the wielder's mastery, `health` raises maximum health, and `<element>-resistance` reduces incoming damage of that element by up to 75%.
+
+PlaceholderAPI exposes `%genshin_artifact_count%`, `%genshin_artifact_sets%`, and `%genshin_artifact_stat_<stat>%`, for example `%genshin_artifact_stat_crit-rate%`.
+
+**Migrating from lore artifacts:** this is a breaking change. Items that relied on artifact lore no longer have any effect and cannot be converted; replace them with `/genshin giveartifact`. Delete `effects.artifact`, `artifact`, `inventory.artifacts`, `artifacts-bono-logs`, and `messages.avoid-element-armors-artifacts` from `config.yml`. `/genshin artifactstatus`, its permission, and the `artifact_bonus_*` placeholders were removed. Lore immunities such as Waterproof now work only on a full armor set with `effects.armor: true`.
 
 ### Lunar and stellar reactions
 

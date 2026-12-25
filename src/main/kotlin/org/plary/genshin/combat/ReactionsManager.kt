@@ -1,6 +1,7 @@
 package org.plary.genshin.combat
 
 import org.bukkit.Bukkit
+import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -73,7 +74,8 @@ class ReactionsManager(private val plugin: Genshin) {
                     it.transformation = Transformation(Vector3f(-0.25f, -0.25f, -0.25f), Quaternionf(), Vector3f(0.5f), Quaternionf())
                     it.isGlowing = true
                 }
-                crystals += ShieldCrystal(display, (input.extra["attack_damage"] ?: 0.0) * org.plary.genshin.formula.DamageFormula.masteryBonus(input.extra["elemental_mastery"] ?: 0.0),
+                crystals += ShieldCrystal(display, (input.extra["attack_damage"] ?: 0.0) * org.plary.genshin.formula.DamageFormula.masteryBonus(input.extra["elemental_mastery"] ?: 0.0) *
+                    plugin.artifacts.reactionMultiplier(sourceId, reaction),
                     plugin.ticks + cfg.getLong("parameters.crystallize.duration-ticks", 100).coerceIn(1, 1728000))
             }
             Reaction.FREEZE -> {
@@ -161,7 +163,7 @@ class ReactionsManager(private val plugin: Genshin) {
             if (!display.isValid || crystal.expires <= plugin.ticks || !display.world.isChunkLoaded(display.location.blockX shr 4, display.location.blockZ shr 4)) {
                 display.remove(); crystals.remove(crystal); continue
             }
-            val player = display.world.getNearbyPlayers(display.location, 1.0).firstOrNull { it.isOnline && !it.isDead }
+            val player = display.world.getNearbyPlayers(display.location, 1.0).firstOrNull { it.isOnline && !it.isDead && it.gameMode != GameMode.SPECTATOR }
             if (player != null) {
                 val maxAbsorption = player.getAttribute(Attribute.MAX_ABSORPTION)
                 if (maxAbsorption != null && crystal.amount > 0.0) {

@@ -105,6 +105,27 @@ class PaperSmokePlugin : JavaPlugin(), Listener {
                 check(gnosis.itemMeta.lore()!!.any { serializer.serialize(it) == "Elemental Mastery: 100" })
             }
 
+            verify("artifact items keep their data, model and stack limit on Paper") {
+                for (slot in org.plary.genshin.artifact.ArtifactSlot.entries) {
+                    val artifact = genshin.artifacts.rules.roll("crimson_witch", slot, 5)
+                    val item = org.bukkit.inventory.ItemStack.deserializeBytes(genshin.artifacts.create(artifact).serializeAsBytes())
+                    check(genshin.artifacts.read(item) == artifact)
+                    check(item.maxStackSize == 1 && genshin.items.isPluginItem(item))
+                    check(item.itemMeta.itemModel == genshin.artifacts.rules.models[slot])
+                    check(!genshin.artifacts.isArtifact(genshin.artifacts.icon(artifact)))
+                }
+            }
+
+            verify("artifact drop checks behave on Paper") {
+                check(org.bukkit.inventory.ItemStack.empty().getEnchantmentLevel(org.bukkit.enchantments.Enchantment.LOOTING) == 0)
+                val mob = mob()
+                check(mob.entitySpawnReason != org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER)
+                val spawned = mob.world.spawn(mob.location, org.bukkit.entity.Zombie::class.java, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER)
+                this.spawned += spawned
+                check(spawned.entitySpawnReason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER)
+                check(genshin.artifacts.rules.drops.enabled)
+            }
+
             verify("plugin items stay separate in a Paper inventory") {
                 val inventory = server.createInventory(null, 9)
                 val first = genshin.items.create("vision_pyro")
@@ -171,6 +192,18 @@ class PaperSmokePlugin : JavaPlugin(), Listener {
                 check(genshin.elements.apply(target, Element.HYDRO, 1, ambient = true))
                 check(genshin.elements.apply(target, Element.GEO, 1))
                 check(target.world.entities.count { genshin.isTemporary(it) } >= before + 3)
+            }
+
+            verify("hoppers cannot collect lunar bloom drops") {
+                val target = mob()
+                check(genshin.elements.apply(target, Element.HYDRO, 1, lunar = 10.0))
+                check(genshin.elements.apply(target, Element.DENDRO, 1))
+                val drop = target.world.getEntitiesByClass(org.bukkit.entity.Item::class.java).first(genshin::isTemporary)
+                check(!drop.canMobPickup())
+                val hopper = server.createInventory(null, org.bukkit.event.inventory.InventoryType.HOPPER)
+                val pickup = org.bukkit.event.inventory.InventoryPickupItemEvent(hopper, drop)
+                server.pluginManager.callEvent(pickup)
+                check(pickup.isCancelled)
             }
 
             verify("stellar conduct creates physical resistance reduction") {

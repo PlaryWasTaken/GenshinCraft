@@ -9,6 +9,8 @@ import org.bukkit.command.TabCompleter
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.plary.genshin.Genshin
+import org.plary.genshin.artifact.ArtifactMenu
+import org.plary.genshin.artifact.ArtifactSlot
 import org.plary.genshin.element.Element
 import org.plary.genshin.equipment.EquipmentEffect
 import org.plary.genshin.util.component
@@ -19,7 +21,8 @@ import java.util.logging.Level
 class GenshinCommand(private val plugin: Genshin) : CommandExecutor, TabCompleter {
     private val permissions = linkedMapOf("reload" to "reload", "register" to "register", "element" to "element",
         "putelement" to "putelement", "give" to "give", "region" to "region", "removeholo" to "removeholo", "armorstatus" to "armorstatus",
-        "artifactstatus" to "artifactstatus", "weaponeffect" to "weaponeffect", "pos1" to "regions", "pos2" to "regions", "createregion" to "regions", "bonuselement" to "bonuselement")
+        "artifacts" to "artifacts", "giveartifact" to "giveartifact", "weaponeffect" to "weaponeffect", "pos1" to "regions", "pos2" to "regions", "createregion" to "regions",
+        "deleteregion" to "regions", "listregions" to "regions", "bonuselement" to "bonuselement")
 
     private fun allowed(sender: CommandSender, sub: String): Boolean = permissions[sub]?.let {
         sender.hasPermission("genshin.$it")
@@ -85,14 +88,26 @@ class GenshinCommand(private val plugin: Genshin) : CommandExecutor, TabComplete
                     val count = plugin.holograms.removeNear((sender as? Player)?.location, r)
                     reply(sender, "&aRemoved $count holograms.")
                 }
-                "armorstatus", "artifactstatus" -> {
+                "armorstatus" -> {
                     val target = player(sender)
-                    val enabled = if (sub == "armorstatus") plugin.equipment.armorEnabled else plugin.equipment.artifactEnabled
-                    require(enabled) { "This effect system is disabled in config.yml." }
+                    require(plugin.equipment.armorEnabled) { "This effect system is disabled in config.yml." }
                     reply(sender, "&6Effects: " + EquipmentEffect.entries.joinToString(", ") { effect ->
                         "${if (plugin.equipment.active(target, effect)) "&a" else "&7"}${effect.key}"
                     })
-                    if (sub == "artifactstatus") reply(sender, "&6Bonuses: " + plugin.equipment.bonuses(target).entries.joinToString(", ") { (element, bonus) -> "&f${element.key} +${bonus.flat} / +${bonus.percent}%" })
+                }
+                "artifacts" -> {
+                    require(args.size == 1) { "Usage: /$label artifacts" }
+                    ArtifactMenu.open(plugin, player(sender))
+                }
+                "giveartifact" -> {
+                    require(args.size in 3..5) { "Usage: /$label giveartifact <set> <slot|random> [player] [stars]" }
+                    val slot = if (args[2].equals("random", true)) ArtifactSlot.entries.random()
+                        else requireNotNull(ArtifactSlot.parse(args[2])) { "Unknown artifact slot '${args[2]}'." }
+                    val target = args.getOrNull(3)?.let(::online) ?: player(sender)
+                    val stars = args.getOrNull(4)?.let(::amount) ?: 5
+                    val artifact = plugin.artifacts.rules.roll(args[1].lowercase(Locale.ROOT), slot, stars)
+                    target.inventory.addItem(plugin.artifacts.create(artifact)).values.forEach { target.world.dropItemNaturally(target.location, it) }
+                    reply(sender, "&aGave a $stars-star ${slot.label} from ${artifact.set} to ${target.name}.")
                 }
                 "pos1", "pos2" -> {
                     val target = player(sender)
@@ -103,6 +118,15 @@ class GenshinCommand(private val plugin: Genshin) : CommandExecutor, TabComplete
                     require(args.size == 2) { "Usage: /$label createregion <name>" }
                     plugin.regions.create(player(sender), args[1])
                     reply(sender, "&aRegion '${args[1]}' created across the world's full height.")
+                }
+                "deleteregion" -> {
+                    require(args.size == 2) { "Usage: /$label deleteregion <name>" }
+                    plugin.regions.delete(args[1])
+                    reply(sender, "&aRegion '${args[1]}' deleted.")
+                }
+                "listregions" -> {
+                    val names = plugin.regions.names.sorted()
+                    reply(sender, if (names.isEmpty()) "&7No custom regions defined." else "&6Regions (${names.size}): &f${names.joinToString(", ")}")
                 }
                 "bonuselement" -> bonus(sender, args, label)
             }
@@ -184,6 +208,8 @@ class GenshinCommand(private val plugin: Genshin) : CommandExecutor, TabComplete
             sub == "element" -> when (args.size) { 2 -> players; 3 -> elements; 4 -> listOf("1", "5", "10"); 5 -> listOf("5s", "10s", "100t"); else -> emptyList() }
             sub == "putelement" -> when (args.size) { 2 -> elements; 3 -> listOf("target", "area", "coneinfrontme"); 4 -> listOf("3", "6", "12"); 5 -> listOf("entities", "player"); 6 -> listOf("1", "5", "10"); else -> emptyList() }
             sub == "give" -> when (args.size) { 2 -> plugin.items.definitions.keys.toList(); 3 -> players; else -> emptyList() }
+            sub == "giveartifact" -> when (args.size) { 2 -> plugin.artifacts.rules.sets.keys.toList(); 3 -> ArtifactSlot.entries.map { it.key } + "random"; 4 -> players; 5 -> (1..5).map(Int::toString); else -> emptyList() }
+            sub == "deleteregion" && args.size == 2 -> plugin.regions.names.toList()
             sub == "weaponeffect" && args.size == 2 -> listOf("on", "off")
             sub == "removeholo" && args.size == 2 -> listOf("8", "16", "32", "64")
             sub == "bonuselement" -> when (args.size) { 2 -> elements; 3 -> listOf("1.0", "1.25", "1.5", "2.0"); 4 -> players + "players"; 5 -> if (args[3].equals("player", true)) players else listOf("10", "30s", "60s"); 6 -> listOf("30s", "60s", "120s"); else -> emptyList() }

@@ -2,6 +2,7 @@ package org.plary.genshin.listener
 
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
+import org.bukkit.Particle
 import org.bukkit.entity.*
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -10,7 +11,11 @@ import org.bukkit.event.entity.*
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerMoveEvent
 import org.bukkit.event.player.PlayerDropItemEvent
+import org.bukkit.event.player.PlayerJoinEvent
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
+import org.bukkit.event.inventory.InventoryPickupItemEvent
+import org.bukkit.event.inventory.PrepareAnvilEvent
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.PrepareSmithingEvent
@@ -44,7 +49,7 @@ class PluginListener(private val plugin: Genshin) : Listener {
     private val damageTypeKey = NamespacedKey(plugin, "projectile-damage-type")
 
     private fun snapshot(source: LivingEntity, weapon: Weapon): Weapon = weapon.copy(amount =
-        if (source is Player) plugin.equipment.total(source, weapon.damageType ?: weapon.element, weapon.amount, weapon.element == Element.ELEMENTAL) else weapon.amount)
+        if (source is Player) plugin.equipment.total(source, weapon.damageType ?: weapon.element, weapon.amount) else weapon.amount)
 
     private fun mark(projectile: Projectile, weapon: Weapon) {
         projectile.persistentDataContainer.apply {
@@ -69,8 +74,9 @@ class PluginListener(private val plugin: Genshin) : Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onBow(event: EntityShootBowEvent) {
         val projectile = event.projectile as? Projectile ?: return
-        val weapon = plugin.items.attack(event.entity, event.bow) ?: return
-        mark(projectile, snapshot(event.entity, weapon))
+        val weapon = plugin.items.attack(event.entity, event.bow)
+        (event.entity as? Player)?.let { plugin.artifacts.mark(projectile, it, weapon?.damageType) }
+        if (weapon != null) mark(projectile, snapshot(event.entity, weapon))
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -79,8 +85,9 @@ class PluginListener(private val plugin: Genshin) : Listener {
         val shooter = projectile.shooter as? LivingEntity ?: return
         // Arrows are marked using the actual bow in EntityShootBowEvent, including offhand bows.
         if (projectile !is Trident) return
-        val weapon = plugin.items.attack(shooter, projectile.itemStack) ?: return
-        mark(projectile, snapshot(shooter, weapon))
+        val weapon = plugin.items.attack(shooter, projectile.itemStack)
+        (shooter as? Player)?.let { plugin.artifacts.mark(projectile, it, weapon?.damageType) }
+        if (weapon != null) mark(projectile, snapshot(shooter, weapon))
     }
 
     private fun fromDamager(damager: Entity): Pair<UUID, Weapon>? = when (damager) {
@@ -124,7 +131,17 @@ class PluginListener(private val plugin: Genshin) : Listener {
             val weapon = fromDamager(event.damager)?.second
             weapon?.baseDamage?.let { event.damage = it }
             if (type != null && weapon != null) event.damage *= 1.0 + weapon.elementalDamagePercent / 100.0
+            val bonus = when (val damager = event.damager) {
+                is Player -> plugin.artifacts.directBonus(damager, type)
+                is Projectile -> plugin.artifacts.projectileBonus(damager)
+                else -> null
+            }
+            if (bonus != null) {
+                event.damage *= bonus.multiplier
+                if (bonus.critical) target.world.spawnParticle(Particle.CRIT, target.location.add(0.0, target.height * 0.6, 0.0), 12, 0.3, 0.3, 0.3, 0.1)
+            }
         }
+        if (target is Player) event.damage *= plugin.artifacts.totals(target).resistanceMultiplier(type)
         event.damage *= plugin.damage.resistanceMultiplier(type)
         if (type == null) event.damage *= maxOf(plugin.reactions.physicalDamageMultiplier(target.uniqueId), plugin.specialReactions.physicalMultiplier(target))
     }
@@ -200,6 +217,18 @@ class PluginListener(private val plugin: Genshin) : Listener {
         if (event.inventory.matrix.any(plugin.items::isPluginItem) || plugin.items.isPluginItem(event.currentItem)) event.isCancelled = true
     }
 
+    /** Registered items can be matched by display name, so renaming must not turn one item into another. */
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onPrepareAnvil(event: PrepareAnvilEvent) {
+        if (plugin.artifacts.isArtifact(event.inventory.firstItem)) { event.result = null; return }
+        val id = plugin.items.itemId(event.result) ?: return
+        if (plugin.items.itemId(event.inventory.firstItem) != id) event.result = null
+    }
+
+    /** Hoppers ignore pickup delay and would otherwise turn Lunar Bloom drops into real items. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onHopperPickup(event: InventoryPickupItemEvent) { if (plugin.isTemporary(event.item)) event.isCancelled = true }
+
     @EventHandler(priority = EventPriority.HIGH)
     fun onPrepareSmithing(event: PrepareSmithingEvent) {
         val inventory = event.inventory
@@ -231,7 +260,9 @@ class PluginListener(private val plugin: Genshin) : Listener {
     @EventHandler fun onInventoryClose(event: InventoryCloseEvent) {
         if (event.inventory !== event.player.inventory) plugin.infusionVisuals.clean(event.inventory)
     }
-    @EventHandler fun onQuit(event: PlayerQuitEvent) { plugin.infusionVisuals.clear(event.player); plugin.clearEntity(event.player.uniqueId); plugin.regions.forget(event.player.uniqueId) }
+    @EventHandler fun onJoin(event: PlayerJoinEvent) { plugin.artifacts.refresh(event.player) }
+    @EventHandler fun onRespawn(event: PlayerPostRespawnEvent) { plugin.artifacts.refresh(event.player) }
+    @EventHandler fun onQuit(event: PlayerQuitEvent) { plugin.infusionVisuals.clear(event.player); plugin.clearEntity(event.player.uniqueId); plugin.regions.forget(event.player.uniqueId); plugin.artifacts.forget(event.player.uniqueId) }
     @EventHandler fun onWorldChange(event: PlayerChangedWorldEvent) { plugin.clearEntity(event.player.uniqueId) }
 
     @EventHandler fun onUnload(event: EntitiesUnloadEvent) {

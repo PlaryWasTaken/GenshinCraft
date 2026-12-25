@@ -30,6 +30,14 @@ class FormulaTest {
         assertEquals(3.0, evaluate("new_electro", vars))
     }
 
+    @Test fun `legacy hyphenated and Spanish variables resolve to the current names`() {
+        val vars = DamageFormula.variables(input, 2.0, 0.5) + mapOf("new_electro" to 3.0, "new_dendro" to 4.0)
+        assertEquals(4.0, evaluate("amount-pyro - amount-hydro", vars))
+        assertEquals(4.0, evaluate("amount-hydro*pulse-multiplier", vars))
+        assertEquals(12.0, evaluate("new-electro + newElectro + electro_nuevo + 3", vars))
+        assertEquals(8.0, evaluate("new-dendro + dendro_nuevo", vars))
+    }
+
     @Test fun `malformed or unsafe formulas fail so the caller can use defaults`() {
         listOf("", "1/0", "((1)", "2 2", "1+", "unknown+1", "pow(2)", "2**3").forEach { formula ->
             assertFailsWith<IllegalArgumentException>(formula) { evaluate(formula, emptyMap()) }

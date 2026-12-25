@@ -11,6 +11,7 @@ import org.plary.genshin.element.Element
 import org.plary.genshin.formula.DamageFormula
 import org.plary.genshin.formula.ExpressionEvaluator
 import org.plary.genshin.formula.ReactionInput
+import org.plary.genshin.util.number
 import org.plary.genshin.util.numeric
 import java.util.UUID
 
@@ -21,16 +22,17 @@ class DamageManager(private val plugin: Genshin) {
         private set
 
     fun multiplier(reaction: Reaction, player: Boolean = false): Double {
-        val path = "reactions.multipliers.${reaction.key}"
-        val base = plugin.config.numeric(path, 1.0)
-        return (if (player) plugin.config.numeric("$path-players", base) else base).coerceAtLeast(0.0)
+        fun configured(suffix: String, default: Double) = number(
+            reaction.configKeys.firstNotNullOfOrNull { plugin.config.get("reactions.multipliers.$it$suffix") }, default)
+        val base = configured("", 1.0)
+        return (if (player) configured("-players", base) else base).coerceAtLeast(0.0)
     }
 
     fun calculate(reaction: Reaction, input: ReactionInput, player: Boolean): Double {
         val multiplier = multiplier(reaction, player)
         val pulse = plugin.config.numeric("parameters.crystallize.pulse-multiplier", 0.5).coerceAtLeast(0.0)
         var result = DamageFormula.defaultDamage(reaction, input, multiplier, pulse)
-        val formula = plugin.config.getString("formulas.${reaction.key}")
+        val formula = reaction.configKeys.firstNotNullOfOrNull { plugin.config.getString("formulas.$it") }
         if (plugin.config.getBoolean("formulas.ModifyFormulas", false) && !formula.isNullOrBlank()) {
             try { result = ExpressionEvaluator.evaluate(formula, DamageFormula.variables(input, multiplier, pulse)) }
             catch (ex: IllegalArgumentException) {
@@ -61,7 +63,8 @@ class DamageManager(private val plugin: Genshin) {
             Reaction.SWIRL -> Element.ANEMO
             Reaction.QUICKEN, Reaction.SPREAD, Reaction.BLOOM, Reaction.ROOTS, Reaction.LUNAR_BLOOM -> Element.DENDRO
         }
-        val damage = calculate(reaction, input, target is Player) * resistanceMultiplier(type)
+        val damage = calculate(reaction, input, target is Player) * resistanceMultiplier(type) *
+            plugin.artifacts.reactionMultiplier(sourceId, reaction) * ((target as? Player)?.let { plugin.artifacts.totals(it).resistanceMultiplier(type) } ?: 1.0)
         if (damage <= 0) return false
         hits[key] = plugin.ticks + icd
         val source = sourceId?.let(Bukkit::getEntity)?.takeIf { it.isValid && it.world == target.world }

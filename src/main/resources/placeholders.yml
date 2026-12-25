@@ -4,7 +4,7 @@ placeholders:
   defaults:
     no-element: "<reset><gray>none"
     no-weapon-element: "<reset><gray>none"
-    no-artifact-bonus: "<reset><gray>none"
+    no-artifact-set: "<reset><gray>none"
   elements:
     symbols:
       hydro: "<reset><blue>🌊"
@@ -20,7 +20,6 @@ placeholders:
     texts:
       current: "<reset><gray>Element: {symbol} <reset><white>{element} <reset><gray>x{amount}"
       weapon: "<reset><gray>Weapon: {symbol} <reset><white>{element} <reset><gray>x{amount}"
-      artifact_bonus: "<reset><gray>Artifact bonus: <reset><white>{element} <reset><gray>+{amount}"
       per_element:
         hydro: "<reset><dark_aqua>Hydro {symbol} <reset><gray>x{amount}"
         pyro: "<reset><red>Pyro {symbol} <reset><gray>x{amount}"

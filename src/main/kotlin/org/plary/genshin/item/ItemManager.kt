@@ -23,8 +23,9 @@ class ItemManager(private val plugin: Genshin) {
         private set
     private var byName: Map<String, ItemDefinition> = emptyMap()
 
-    fun load(config: YamlConfiguration) {
-        val entries = config.getConfigurationSection("items")?.getKeys(false).orEmpty().associateWith { id ->
+    /** Validates [config] without changing the active items. */
+    fun parse(config: YamlConfiguration): Map<String, ItemDefinition> =
+        config.getConfigurationSection("items")?.getKeys(false).orEmpty().associateWith { id ->
             val path = "items.$id"
             fun modifier(name: String): Double = if (config.flag("$path.$name.enabled"))
                 config.numeric("$path.$name.bonus").coerceIn(0.0001, 1000000.0) else 0.0
@@ -49,6 +50,8 @@ class ItemManager(private val plugin: Genshin) {
                 ?: throw IllegalArgumentException("Item '$id' has invalid material '$materialName'.")
             ItemDefinition(id, config.getString("$path.name", id)!!, weapon, material, mastery, property)
         }
+
+    fun load(config: YamlConfiguration, entries: Map<String, ItemDefinition> = parse(config)) {
         yaml = config
         definitions = entries
         byName = entries.values.associateBy { normalizedName(it.name) }
@@ -68,8 +71,11 @@ class ItemManager(private val plugin: Genshin) {
         return element.takeIf { def.property == "vision" && def.id == "vision_${element.key}" }
     }
 
+    /** The configured item ID, resolved from persistent data or a registered display name. */
+    fun itemId(item: ItemStack?): String? = definition(item)?.id
+
     fun isPluginItem(item: ItemStack?): Boolean =
-        item?.itemMeta?.persistentDataContainer?.has(itemKey, PersistentDataType.STRING) == true
+        item?.itemMeta?.persistentDataContainer?.has(itemKey, PersistentDataType.STRING) == true || plugin.artifacts.isArtifact(item)
 
     fun weapon(item: ItemStack?): Weapon? = definition(item)?.takeIf { it.property == "weapon" }?.weapon
 
@@ -130,10 +136,12 @@ class ItemManager(private val plugin: Genshin) {
         val meta = item.itemMeta
         require(meta != null && meta.hasDisplayName() && !item.type.isAir) { "Hold a named item in your main hand." }
         @Suppress("DEPRECATION") val name = meta.displayName
-        require(normalizedName(name) !in byName) { "This display name is already registered." }
+        // Start from the file so manual edits made since the last reload are kept.
+        val file = File(plugin.dataFolder, "items.yml")
+        val updated = YamlConfiguration().apply { load(file) }
+        require(parse(updated).values.none { normalizedName(it.name) == normalizedName(name) }) { "This display name is already registered." }
         val id = "item_${UUID.randomUUID().toString().take(8)}"
         val path = "items.$id"
-        val updated = YamlConfiguration().apply { loadFromString(yaml.saveToString()) }
         updated.set("$path.name", name)
         updated.set("$path.material", item.type.name)
         updated.set("$path.item-type", "physical")
@@ -145,8 +153,9 @@ class ItemManager(private val plugin: Genshin) {
             updated.set("$path.$modifier.enabled", false)
             updated.set("$path.$modifier.bonus", 0)
         }
-        updated.save(File(plugin.dataFolder, "items.yml"))
-        load(updated)
+        val entries = parse(updated)
+        updated.save(file)
+        load(updated, entries)
         return id
     }
 }

@@ -116,7 +116,7 @@ holograms:
       bloom: "<reset><green>Bloom"
       hyperbloom: "<reset><dark_purple>Hyperbloom"
       burgeon: "<reset><red>Burgeon"
-      roots:
+      roots: "<reset><dark_green>Roots"
 
 
       frozen_lunar: "<reset><#55ffff>C<reset><#77ffff>o<reset><#99ffff>n<reset><#bbffff>g<reset><#ddffff>e<reset><#ffffff>l<reset><#ddeeff>a<reset><#bbccff>d<reset><#99aadd>o <reset><#7788bb>L<reset><#556699>u<reset><#445577>n<reset><#334466>a<reset><#223355>r"
@@ -213,11 +213,11 @@ reactions:
     swirl-players: 0.2
     vaporize: 1.5
     vaporize-players: 0.5
-    quicken: "<reset><dark_green>Quicken"
+    quicken: 1.0
     quicken-players: 0.0
-    aggravate: "<reset><yellow>Aggravate"
+    aggravate: 1.0
     aggravate-players: 0.5
-    spread: "<reset><dark_green>Spread"
+    spread: 1.0
     spread-players: 0.2
     bloom: 1.5
     bloom-players: 0.1
@@ -225,7 +225,7 @@ reactions:
     hyperbloom-players: 0.1
     burgeon: 2.5
     burgeon-players: 0.1
-    roots:
+    roots: 1.0
     roots-players: 0.2
 
 
@@ -460,7 +460,6 @@ effects:
 
 
   armor: false
-  artifact: true
 
 
 armor:
@@ -470,50 +469,6 @@ armor:
     waterproof: "<reset><dark_aqua>Waterproof"
     fireproof: "<reset><red>Fireproof"
     antistatic: "<reset><dark_purple>Antistatic"
-
-
-artifact:
-  lores:
-
-    padded: "<reset><white>Padded"
-    waterproof: "<reset><dark_aqua>Waterproof"
-    fireproof: "<reset><red>Fireproof"
-    antistatic: "<reset><dark_purple>Antistatic"
-
-  use-inventory-slots: true
-
-  slots:
-    1: Padded
-    2: Waterproof
-    3: Fireproof
-    4: Antistatic
-    5: Bono
-
-  bonus:
-    lore:
-      - "<reset><gold>❖<reset><white>Elemental application increase <reset><gold><bold>Elemental<reset><dark_gray>: <reset><green><x>"
-      - "<reset><blue>🌊 <reset><white>Application increase <reset><dark_aqua><bold>Hydro<reset><dark_gray>: <reset><green><x>"
-      - "<reset><red>🔥 <reset><white>Application increase <reset><red><bold>Pyro<reset><dark_gray>: <reset><green><x>"
-      - "<reset><aqua>❄ <reset><white>Application increase <reset><aqua><bold>Cryo<reset><dark_gray>: <reset><green><x>"
-      - "<reset><dark_purple>⚡ <reset><white>Application increase <reset><dark_purple><bold>Electro<reset><dark_gray>: <reset><green><x>"
-      - "<reset><dark_green>☘ <reset><white>Application increase <reset><dark_green><bold>Dendro<reset><dark_gray>: <reset><green><x>"
-      - "<reset><gold>₪ <reset><white>Application increase <reset><gold><bold>Geo<reset><dark_gray>: <reset><green><x>"
-      - "<reset><white>♨ <reset><white>Application increase <reset><white><bold>Anemo<reset><dark_gray>: <reset><green><x>"
-
-
-inventory:
-  artifacts:
-
-    counter-apply-lore: "<reset><white>❖ <reset><white>Counterattack application<reset><dark_gray>: <reset><green>{amount}"
-    explosion-apply-lore: "<reset><white>❖ <reset><white>Elemental Explosion<reset><dark_gray>: <reset><green>{amount}"
-    explosion-radius-lore: "<reset><white>❖ <reset><white>Explosion radius<reset><dark_gray>: <reset><green>{amount}"
-    explosion-default-radius: 3.5
-
-    explosion-application-element: 50%
-
-    messages:
-      counter: "<reset><dark_gray>[<reset><gold>Genshin<reset><dark_gray>] <reset><white>You affected with <reset><green>{amount} <reset><white>of {element} <reset><white>the enemy that hit you."
-      explosion: "<reset><dark_gray>[<reset><gold>Genshin<reset><dark_gray>] <reset><white>Area counterattack: <reset><green>{amount} <reset><white>of {element} <reset><white>in radius {radius}"
 
 
 aplying-other-elements-single-player: true
@@ -537,9 +492,6 @@ application_holograms:
   duration-ticks: 45
 
 
-artifacts-bono-logs: true
-
-
 items:
   elemental:
 
@@ -559,6 +511,3 @@ protections:
 
 
   base-chance-avoid-element-from-weapons-and-commands: 0.15
-
-messages:
-  avoid-element-armors-artifacts: "<reset><dark_gray>[<reset><gold>Genshin<reset><dark_gray>] <reset><white>You avoided being affected by {element}"
