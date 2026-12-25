@@ -173,6 +173,18 @@ class PaperSmokePlugin : JavaPlugin(), Listener {
                 check(target.world.entities.count { genshin.isTemporary(it) } >= before + 3)
             }
 
+            verify("hoppers cannot collect lunar bloom drops") {
+                val target = mob()
+                check(genshin.elements.apply(target, Element.HYDRO, 1, lunar = 10.0))
+                check(genshin.elements.apply(target, Element.DENDRO, 1))
+                val drop = target.world.getEntitiesByClass(org.bukkit.entity.Item::class.java).first(genshin::isTemporary)
+                check(!drop.canMobPickup())
+                val hopper = server.createInventory(null, org.bukkit.event.inventory.InventoryType.HOPPER)
+                val pickup = org.bukkit.event.inventory.InventoryPickupItemEvent(hopper, drop)
+                server.pluginManager.callEvent(pickup)
+                check(pickup.isCancelled)
+            }
+
             verify("stellar conduct creates physical resistance reduction") {
                 val target = mob()
                 check(genshin.elements.apply(target, Element.CRYO, 1, stellar = 1.0))

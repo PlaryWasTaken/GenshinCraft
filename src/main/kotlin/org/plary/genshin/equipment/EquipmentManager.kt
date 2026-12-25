@@ -38,6 +38,7 @@ class EquipmentManager(private val plugin: Genshin) {
         val defaults = listOf("padded", "waterproof", "fireproof", "antistatic", "bonus")
         mapping = (1..5).associateWith { position ->
             unaccent(plugin.config.getString("artifact.slots.$position", defaults[position - 1])!!).replace("antiestatico", "antistatic")
+                .let { if (it == "bono") "bonus" else it } // Shipped untranslated in earlier default configs.
         }
     }
 

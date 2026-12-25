@@ -109,25 +109,26 @@ open class Genshin : JavaPlugin() {
         }
     }
 
-    /** Parse all YAML before replacing live configuration; malformed files leave the running config intact. */
+    /** Parse and validate every file before touching live state; any invalid file leaves the running plugin intact. */
     fun reloadAll() {
         val config = readYaml("config.yml")
         val itemConfig = readYaml("items.yml")
         val placeholders = readYaml("placeholders.yml")
         val classes = readYaml("bonuselementperclass.yml")
-        val oldSettings = settings
-        settings = config
-        try { regions.load() } catch (ex: Exception) { settings = oldSettings; throw ex }
+        val definitions = items.parse(itemConfig)
+        val regionBoxes = regions.read(config)
         if (started) {
             server.scheduler.cancelTasks(this)
             clearRuntime()
         }
-        items.load(itemConfig)
+        settings = config
+        regions.load(regionBoxes)
+        items.load(itemConfig, definitions)
         placeholderConfig = placeholders
         classBonuses = classes
         equipment.reload()
         damage.clear()
-        if (config.getBoolean("efects.armor", true) && config.getBoolean("efects.artifact", false)) logger.warning("Both armor and artifacts are enabled; artifacts take priority.")
+        if (config.getBoolean("effects.armor", true) && config.getBoolean("effects.artifact", false)) logger.warning("Both armor and artifacts are enabled; artifacts take priority.")
         if (started) startTick()
     }
 

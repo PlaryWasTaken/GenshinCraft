@@ -15,11 +15,11 @@ enum class Element(val symbol: String) {
     }
 }
 
-enum class Reaction(val key: String, val label: String) {
+enum class Reaction(val key: String, val label: String, legacyKey: String? = null) {
     FREEZE("frozen", "Frozen"), CRYSTALLIZE("crystallize", "Crystallize"),
     MELT("melt", "Melt"), ELECTRO_CHARGED("electrocharged", "Electro-Charged"),
     BURNING("burning", "Burning"), OVERLOAD("overload", "Overload"),
-    SUPERCONDUCT("superconduct", "Superconduct"), SWIRL("swirl", "Swirl"),
+    SUPERCONDUCT("superconduct", "Superconduct", "superconductor"), SWIRL("swirl", "Swirl"),
     VAPORIZE("vaporize", "Vaporize"), QUICKEN("quicken", "Quicken"),
     AGGRAVATE("aggravate", "Aggravate"), SPREAD("spread", "Spread"),
     BLOOM("bloom", "Bloom"), HYPERBLOOM("hyperbloom", "Hyperbloom"),
@@ -27,6 +27,9 @@ enum class Reaction(val key: String, val label: String) {
     LUNAR_CRYSTALLIZE("lunar-crystallize", "Lunar Crystallize"),
     LUNAR_BLOOM("lunar-bloom", "Lunar Bloom"), LUNAR_CHARGED("lunar-charged", "Lunar Charged"),
     STELLAR_CONDUCT("stellar-conduct", "Stellar Conduct"), STELLAR_SWIRL("stellar-swirl", "Stellar Swirl");
+
+    /** Configuration keys in lookup order; bundled files still use some legacy names. */
+    val configKeys: List<String> = listOfNotNull(key, legacyKey)
 
     val dendro: Boolean get() = this in setOf(QUICKEN, AGGRAVATE, SPREAD, BLOOM, HYPERBLOOM, BURGEON)
 

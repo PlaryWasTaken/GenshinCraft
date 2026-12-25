@@ -116,7 +116,7 @@ holograms:
       bloom: "<reset><green>Bloom"
       hyperbloom: "<reset><dark_purple>Hyperbloom"
       burgeon: "<reset><red>Burgeon"
-      roots:
+      roots: "<reset><dark_green>Roots"
 
 
       frozen_lunar: "<reset><#55ffff>C<reset><#77ffff>o<reset><#99ffff>n<reset><#bbffff>g<reset><#ddffff>e<reset><#ffffff>l<reset><#ddeeff>a<reset><#bbccff>d<reset><#99aadd>o <reset><#7788bb>L<reset><#556699>u<reset><#445577>n<reset><#334466>a<reset><#223355>r"
@@ -213,11 +213,11 @@ reactions:
     swirl-players: 0.2
     vaporize: 1.5
     vaporize-players: 0.5
-    quicken: "<reset><dark_green>Quicken"
+    quicken: 1.0
     quicken-players: 0.0
-    aggravate: "<reset><yellow>Aggravate"
+    aggravate: 1.0
     aggravate-players: 0.5
-    spread: "<reset><dark_green>Spread"
+    spread: 1.0
     spread-players: 0.2
     bloom: 1.5
     bloom-players: 0.1
@@ -225,7 +225,7 @@ reactions:
     hyperbloom-players: 0.1
     burgeon: 2.5
     burgeon-players: 0.1
-    roots:
+    roots: 1.0
     roots-players: 0.2
 
 
@@ -487,7 +487,7 @@ artifact:
     2: Waterproof
     3: Fireproof
     4: Antistatic
-    5: Bono
+    5: Bonus
 
   bonus:
     lore:

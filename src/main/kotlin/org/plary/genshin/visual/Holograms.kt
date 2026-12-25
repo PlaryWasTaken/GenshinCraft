@@ -75,13 +75,12 @@ class Holograms(private val plugin: Genshin) {
         return display
     }
 
-    private fun reactionKey(reaction: Reaction, input: ReactionInput): String = reaction.key
-
     fun reaction(target: LivingEntity, reaction: Reaction, input: ReactionInput, follow: Boolean = true) {
         if (!plugin.config.getBoolean("holograms.reaction.enabled", true)) return
         val cfg = plugin.config
-        val key = reactionKey(reaction, input)
-        val text = cfg.getString("holograms.reaction.formats.$key", cfg.getString("holograms.reaction.format", "&d%reaction%"))!!
+        val format = reaction.configKeys.firstNotNullOfOrNull { cfg.getString("holograms.reaction.formats.$it") }
+            ?: cfg.getString("holograms.reaction.format", "&d%reaction%")!!
+        val text = format
             .replace("%reaction%", reaction.label).replace("{key}", reaction.label).replace("{amount}", "")
         val offset = target.height + cfg.numeric("holograms.reaction.y-offset-base", 1.1)
         floating(target.location.add(0.0, offset, 0.0), text, cfg.getLong("holograms.reaction.duration-ticks", 40), target.uniqueId.takeIf { follow }, offset)
@@ -92,7 +91,7 @@ class Holograms(private val plugin: Genshin) {
         val decimals = plugin.config.getInt("holograms.reaction.damage.decimals", 1).coerceIn(0, 6)
         val formatted = String.format(Locale.ROOT, "%.${decimals}f", amount)
         val template = plugin.config.getString("holograms.reaction.damage.format", "&c-{amount}")!!
-        val text = template.replace("{amount}", formatted).replace("{key}", reactionKey(reaction, input))
+        val text = template.replace("{amount}", formatted).replace("{key}", reaction.key)
         floating(target.location.add(0.0, target.height + 0.2, 0.0), text, 25, rise = 0.035)
     }
 

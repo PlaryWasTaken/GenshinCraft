@@ -1,6 +1,7 @@
 package org.plary.genshin.combat
 
 import org.bukkit.Bukkit
+import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -161,7 +162,7 @@ class ReactionsManager(private val plugin: Genshin) {
             if (!display.isValid || crystal.expires <= plugin.ticks || !display.world.isChunkLoaded(display.location.blockX shr 4, display.location.blockZ shr 4)) {
                 display.remove(); crystals.remove(crystal); continue
             }
-            val player = display.world.getNearbyPlayers(display.location, 1.0).firstOrNull { it.isOnline && !it.isDead }
+            val player = display.world.getNearbyPlayers(display.location, 1.0).firstOrNull { it.isOnline && !it.isDead && it.gameMode != GameMode.SPECTATOR }
             if (player != null) {
                 val maxAbsorption = player.getAttribute(Attribute.MAX_ABSORPTION)
                 if (maxAbsorption != null && crystal.amount > 0.0) {

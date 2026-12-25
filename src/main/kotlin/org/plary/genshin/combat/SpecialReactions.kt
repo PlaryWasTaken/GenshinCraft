@@ -1,6 +1,7 @@
 ﻿package org.plary.genshin.combat
 
 import org.bukkit.Bukkit
+import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Color
 import org.bukkit.Sound
@@ -53,6 +54,7 @@ class SpecialReactions(private val plugin: Genshin) {
                 plugin.markTemporary(it)
                 it.isGlowing = true
                 it.pickupDelay = Int.MAX_VALUE
+                it.setCanMobPickup(false)
                 it.velocity = direction.multiply(0.45).setY(0.55)
             }
         } else null
@@ -110,7 +112,7 @@ class SpecialReactions(private val plugin: Genshin) {
                 if (item == null || !item.isValid || item.world != world) { remove(effect); continue }
                 val location = item.location
                 world.spawnParticle(Particle.DUST, location, 8, 0.3, 0.3, 0.3, 0.0, Particle.DustOptions(Color.LIME, 1.2f))
-                val player = if (plugin.ticks - effect.created >= 20) world.getNearbyPlayers(location, 1.0).firstOrNull { !it.isDead && it.isOnline } else null
+                val player = if (plugin.ticks - effect.created >= 20) world.getNearbyPlayers(location, 1.0).firstOrNull { !it.isDead && it.isOnline && it.gameMode != GameMode.SPECTATOR } else null
                 if (player != null) {
                     val max = player.getAttribute(Attribute.MAX_HEALTH)?.value ?: 20.0
                     player.health = (player.health + plugin.config.numeric("parameters.lunar-bloom.heal", 6.0).coerceAtLeast(0.0)).coerceAtMost(max)

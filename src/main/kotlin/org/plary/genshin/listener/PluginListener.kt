@@ -11,6 +11,8 @@ import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerMoveEvent
 import org.bukkit.event.player.PlayerDropItemEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
+import org.bukkit.event.inventory.InventoryPickupItemEvent
+import org.bukkit.event.inventory.PrepareAnvilEvent
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.PrepareSmithingEvent
@@ -199,6 +201,17 @@ class PluginListener(private val plugin: Genshin) : Listener {
     fun onCraft(event: CraftItemEvent) {
         if (event.inventory.matrix.any(plugin.items::isPluginItem) || plugin.items.isPluginItem(event.currentItem)) event.isCancelled = true
     }
+
+    /** Registered items can be matched by display name, so renaming must not turn one item into another. */
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onPrepareAnvil(event: PrepareAnvilEvent) {
+        val id = plugin.items.itemId(event.result) ?: return
+        if (plugin.items.itemId(event.inventory.firstItem) != id) event.result = null
+    }
+
+    /** Hoppers ignore pickup delay and would otherwise turn Lunar Bloom drops into real items. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onHopperPickup(event: InventoryPickupItemEvent) { if (plugin.isTemporary(event.item)) event.isCancelled = true }
 
     @EventHandler(priority = EventPriority.HIGH)
     fun onPrepareSmithing(event: PrepareSmithingEvent) {

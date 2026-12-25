@@ -77,8 +77,10 @@ class BloomManager(private val plugin: Genshin) {
             val input = activated.input.copy(extra = activated.input.extra + mapOf(
                 "new_electro" to amount.toDouble(), "electro" to amount.toDouble(), "amount_electro" to amount.toDouble(),
                 "sum" to (seed.input.amountA.toDouble() + seed.input.amountB + amount)))
-            repeat(plugin.config.getInt("parameters.bloom.projectiles", 2).coerceIn(1, 32)) { index ->
-                val initial = Vector(kotlin.math.cos(index * Math.PI), 0.5, kotlin.math.sin(index * Math.PI)).normalize()
+            val projectiles = plugin.config.getInt("parameters.bloom.projectiles", 2).coerceIn(1, 32)
+            repeat(projectiles) { index ->
+                val angle = 2 * Math.PI * index / projectiles
+                val initial = Vector(kotlin.math.cos(angle), 0.5, kotlin.math.sin(angle)).normalize()
                 missiles += Missile(seed.core.location.add(0.0, 0.3, 0.0), initial, seed.targetId, source, input,
                     plugin.ticks + plugin.config.getLong("parameters.bloom.missile.life-ticks", 60).coerceIn(1, 1200), plugin.ticks)
             }

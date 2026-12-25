@@ -27,6 +27,19 @@ class PluginTest {
     @BeforeTest fun setup() {
         server = MockBukkit.mock()
         plugin = MockBukkit.load(Genshin::class.java)
+        // The bundled items contain no weapons, so add one for the combat tests.
+        val file = File(plugin.dataFolder, "items.yml")
+        val config = YamlConfiguration.loadConfiguration(file)
+        config.set("items.lunar_hydro.name", "&9Lunar Hydro")
+        config.set("items.lunar_hydro.material", "BLAZE_ROD")
+        config.set("items.lunar_hydro.item-type", "hydro")
+        config.set("items.lunar_hydro.item-property", "weapon")
+        config.set("items.lunar_hydro.damage", 6.0)
+        config.set("items.lunar_hydro.elemental-mastery", 1)
+        config.set("items.lunar_hydro.lunar.enabled", true)
+        config.set("items.lunar_hydro.lunar.bonus", 20)
+        config.save(file)
+        plugin.items.load(config)
     }
 
     @AfterTest fun teardown() { MockBukkit.unmock() }
@@ -102,10 +115,10 @@ class PluginTest {
         val sender = server.addPlayer().apply { isOp = true }
         val recipient = server.addPlayer()
         assertTrue(server.dispatchCommand(sender, "genshin give vision_pyro"))
-        assertEquals(Material.BLAZE_ROD, sender.inventory.contents.filterNotNull().single().type)
+        assertEquals(Material.ENDER_EYE, sender.inventory.contents.filterNotNull().single().type)
         assertTrue(server.dispatchCommand(sender, "genshin give gnosis_pyro ${recipient.name}"))
         val received = recipient.inventory.contents.filterNotNull().single()
-        assertEquals(Material.BLAZE_ROD, received.type)
+        assertEquals(Material.NETHER_STAR, received.type)
         assertEquals(true, received.itemMeta.enchantmentGlintOverride)
         assertNull(plugin.items.weapon(received))
     }
@@ -149,6 +162,73 @@ class PluginTest {
         assertFails { plugin.reloadAll() }
         assertEquals(original, plugin.config.getLong("states.pyro"))
         assertEquals(100, plugin.items.definitions["gnosis_pyro"]?.mastery)
+    }
+
+    @Test fun `invalid items leave the plugin running with its old configuration`() {
+        File(plugin.dataFolder, "config.yml").apply { writeText(readText().replace("pyro: 185", "pyro: 50")) }
+        File(plugin.dataFolder, "items.yml").writeText("items: { broken: { name: Broken, item-type: nonsense, item-property: weapon } }")
+        assertFails { plugin.reloadAll() }
+        assertEquals(185, plugin.config.getLong("states.pyro"))
+        assertEquals(100, plugin.items.definitions["gnosis_pyro"]?.mastery)
+        val before = plugin.ticks
+        server.scheduler.performTicks(3)
+        assertEquals(before + 3, plugin.ticks)
+    }
+
+    @Test fun `registration keeps edits made on disk since the last reload`() {
+        val file = File(plugin.dataFolder, "items.yml")
+        val edited = YamlConfiguration.loadConfiguration(file)
+        edited.set("items.vision_pyro.elemental-mastery", 33)
+        edited.save(file)
+        plugin.items.register(ItemStack(Material.STICK).apply { editMeta { it.displayName(component("&dNew item")) } })
+        assertEquals(33, YamlConfiguration.loadConfiguration(file).getInt("items.vision_pyro.elemental-mastery"))
+        assertEquals(33, plugin.items.definitions["vision_pyro"]?.mastery)
+    }
+
+    @Test fun `superconduct honours bundled legacy keys and prefers the current key`() {
+        val reaction = org.plary.genshin.element.Reaction.SUPERCONDUCT
+        assertEquals(0.3, plugin.damage.multiplier(reaction, player = true))
+        val expansion = GenshinExpansion(plugin)
+        assertTrue(expansion.onRequest(null, "reaction_pattern_superconduct")!!.contains("Cryo"))
+        assertEquals("1", expansion.onRequest(null, "reaction_mult_superconductor"))
+        plugin.config.set("reactions.multipliers.superconduct", 2.0)
+        assertEquals(2.0, plugin.damage.multiplier(reaction))
+    }
+
+    @Test fun `bonus slot works with both current and earlier default names`() {
+        val player = server.addPlayer()
+        val rune = ItemStack(Material.PAPER).apply { editMeta { it.lore(listOf(component(
+            plugin.config.getStringList("artifact.bonus.lore").first().replace("<x>", "6")))) } }
+        player.inventory.setItem(13, rune)
+        for (name in listOf("Bonus", "Bono")) {
+            plugin.config.set("artifact.slots.5", name)
+            plugin.equipment.reload()
+            assertEquals(16, plugin.equipment.total(player, Element.PYRO, 10), name)
+        }
+    }
+
+    @Test fun `regions can be listed and deleted and stay deleted after reload`() {
+        val player = server.addPlayer().apply { isOp = true }
+        for (command in listOf("pos1", "pos2", "createregion Spawn")) server.dispatchCommand(player, "genshin $command")
+        assertEquals(setOf("spawn"), plugin.regions.names)
+        plugin.reloadAll()
+        assertEquals(setOf("spawn"), plugin.regions.names)
+        player.isOp = false
+        server.dispatchCommand(player, "genshin deleteregion spawn")
+        assertEquals(setOf("spawn"), plugin.regions.names)
+        player.isOp = true
+        server.dispatchCommand(player, "genshin deleteregion spawn")
+        plugin.reloadAll()
+        assertTrue(plugin.regions.names.isEmpty())
+    }
+
+    @Test fun `display names resolve to the item id used by the anvil rename check`() {
+        val named = ItemStack(Material.STICK).apply { editMeta { it.displayName(component("&dRenamed")) } }
+        assertNull(plugin.items.itemId(named))
+        val id = plugin.items.register(named)
+        assertEquals(id, plugin.items.itemId(named))
+        assertEquals("vision_pyro", plugin.items.itemId(plugin.items.create("vision_pyro")))
+        assertNull(plugin.items.itemId(ItemStack(Material.STICK)))
     }
 
     @Test fun `slot effects follow the configured slot and live equipment`() {

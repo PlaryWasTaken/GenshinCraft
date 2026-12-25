@@ -19,7 +19,8 @@ import java.util.logging.Level
 class GenshinCommand(private val plugin: Genshin) : CommandExecutor, TabCompleter {
     private val permissions = linkedMapOf("reload" to "reload", "register" to "register", "element" to "element",
         "putelement" to "putelement", "give" to "give", "region" to "region", "removeholo" to "removeholo", "armorstatus" to "armorstatus",
-        "artifactstatus" to "artifactstatus", "weaponeffect" to "weaponeffect", "pos1" to "regions", "pos2" to "regions", "createregion" to "regions", "bonuselement" to "bonuselement")
+        "artifactstatus" to "artifactstatus", "weaponeffect" to "weaponeffect", "pos1" to "regions", "pos2" to "regions", "createregion" to "regions",
+        "deleteregion" to "regions", "listregions" to "regions", "bonuselement" to "bonuselement")
 
     private fun allowed(sender: CommandSender, sub: String): Boolean = permissions[sub]?.let {
         sender.hasPermission("genshin.$it")
@@ -104,6 +105,15 @@ class GenshinCommand(private val plugin: Genshin) : CommandExecutor, TabComplete
                     plugin.regions.create(player(sender), args[1])
                     reply(sender, "&aRegion '${args[1]}' created across the world's full height.")
                 }
+                "deleteregion" -> {
+                    require(args.size == 2) { "Usage: /$label deleteregion <name>" }
+                    plugin.regions.delete(args[1])
+                    reply(sender, "&aRegion '${args[1]}' deleted.")
+                }
+                "listregions" -> {
+                    val names = plugin.regions.names.sorted()
+                    reply(sender, if (names.isEmpty()) "&7No custom regions defined." else "&6Regions (${names.size}): &f${names.joinToString(", ")}")
+                }
                 "bonuselement" -> bonus(sender, args, label)
             }
         } catch (ex: IllegalArgumentException) {
@@ -184,6 +194,7 @@ class GenshinCommand(private val plugin: Genshin) : CommandExecutor, TabComplete
             sub == "element" -> when (args.size) { 2 -> players; 3 -> elements; 4 -> listOf("1", "5", "10"); 5 -> listOf("5s", "10s", "100t"); else -> emptyList() }
             sub == "putelement" -> when (args.size) { 2 -> elements; 3 -> listOf("target", "area", "coneinfrontme"); 4 -> listOf("3", "6", "12"); 5 -> listOf("entities", "player"); 6 -> listOf("1", "5", "10"); else -> emptyList() }
             sub == "give" -> when (args.size) { 2 -> plugin.items.definitions.keys.toList(); 3 -> players; else -> emptyList() }
+            sub == "deleteregion" && args.size == 2 -> plugin.regions.names.toList()
             sub == "weaponeffect" && args.size == 2 -> listOf("on", "off")
             sub == "removeholo" && args.size == 2 -> listOf("8", "16", "32", "64")
             sub == "bonuselement" -> when (args.size) { 2 -> elements; 3 -> listOf("1.0", "1.25", "1.5", "2.0"); 4 -> players + "players"; 5 -> if (args[3].equals("player", true)) players else listOf("10", "30s", "60s"); 6 -> listOf("30s", "60s", "120s"); else -> emptyList() }

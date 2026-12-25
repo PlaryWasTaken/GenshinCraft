@@ -31,7 +31,7 @@ The shaded `-all.jar` includes Kotlin. Do not install the plain JAR by itself.
 
 ## Commands and permissions
 
-The main command is `/genshin`, with `/tg` as an alias. Administrative permissions default to operators; status and weapon effect commands are available to everyone by default.
+The main command is `/genshin`, with `/tg` as an alias. Administrative permissions default to operators; status, vision region, and weapon effect commands are available to everyone by default.
 
 | Command | Permission | Description |
 | --- | --- | --- |
@@ -45,7 +45,9 @@ The main command is `/genshin`, with `/tg` as an alias. Administrative permissio
 | `/genshin armorstatus` | `genshin.armorstatus` | Show active armor effects. |
 | `/genshin artifactstatus` | `genshin.artifactstatus` | Show active artifact effects and bonuses. |
 | `/genshin removeholo [radius]` | `genshin.removeholo` | Remove nearby plugin holograms. |
+| `/genshin region` | `genshin.region` | Choose the regional appearance of your vision. |
 | `/genshin pos1`, `/genshin pos2`, `/genshin createregion <name>` | `genshin.regions` | Define and save a custom region. |
+| `/genshin listregions`, `/genshin deleteregion <name>` | `genshin.regions` | List or delete custom regions. |
 
 `genshin.*` grants every plugin permission. Durations accept tick or second notation such as `100t` or `10s`.
 
@@ -61,7 +63,7 @@ The plugin bundles these files and only creates missing copies on startup:
 | `bonuselementperclass.yml` | Optional MMOCore class-based elemental bonuses. |
 | `regions/regions.yml` | Custom regions created with the region commands. |
 
-Times are measured in server ticks (20 ticks per second) unless a setting explicitly says otherwise. Existing configuration files are not overwritten when the plugin updates; merge new defaults manually when needed.
+Times are measured in server ticks (20 ticks per second) unless a setting explicitly says otherwise. Existing configuration files are not overwritten when the plugin updates; merge new defaults manually when needed. A reload validates every file first; if any file is invalid, the running configuration stays active.
 
 ### Items
 
@@ -71,7 +73,7 @@ A configured weapon uses its `damage` value as base damage on melee and projecti
 
 Items may define `elemental-damage-percent` from 0 to 1000. It increases direct elemental hit damage; a vision and the physical weapon it infuses add their bonuses. Physical damage and reaction damage are unaffected. The bonus is snapshotted at launch for projectiles. Lunar and stellar visions show Moonlit and Stellar in their lore.
 
-Mastery belongs to the wielder and is snapshotted at the hit, or at launch for projectiles. Equipment bonuses are included. When the same wielder applies both elements, the lower of the two snapshots is used. When different wielders are involved, the triggering wielder's snapshot is used; environmental triggers use the existing application snapshot. Reaction damage and Crystallize shield strength are multiplied by `1 + EM / (EM + 1050)`. Items show configured mastery in lore and glow above 50 EM. Newly given items have a maximum stack size of one and cannot be used in crafting, autocrafting, or smithing. Bundled visions have 1 mastery and gnoses are visions with 100 mastery.
+Mastery belongs to the wielder and is snapshotted at the hit, or at launch for projectiles. Equipment bonuses are included. When the same wielder applies both elements, the lower of the two snapshots is used. When different wielders are involved, the triggering wielder's snapshot is used; environmental triggers use the existing application snapshot. Reaction damage and Crystallize shield strength are multiplied by `1 + EM / (EM + 1050)`. Items show configured mastery in lore and glow above 50 EM. Newly given items have a maximum stack size of one and cannot be used in crafting, autocrafting, or smithing. Anvils cannot rename an item to match another registered item. Bundled visions have 1 mastery and gnoses are visions with 100 mastery.
 
 This is a breaking item configuration change: rename `damage-type` to `item-type`, add `item-property`, and set `damage` for weapons. Reload the plugin after editing. `/genshin register` creates a physical weapon definition from the held item's material. Custom reaction formulas retain their amount variables and also receive `elemental_mastery`. Resistances are configured under `damage.resistance` in `config.yml`.
 

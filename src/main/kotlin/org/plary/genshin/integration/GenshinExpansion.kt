@@ -18,18 +18,21 @@ class GenshinExpansion(private val plugin: Genshin) : PlaceholderExpansion() {
     private fun text(path: String, fallback: String): String = plugin.placeholderConfig.getString("placeholders.$path",
         plugin.config.getString("placeholders.$path", fallback))!!
 
+    private fun reactionText(reaction: Reaction, field: String, fallback: String): String =
+        reaction.configKeys.asReversed().fold(fallback) { value, key -> text("reactions.$key.$field", value) }
+
     override fun onRequest(offlinePlayer: OfflinePlayer?, params: String): String? {
         val key = params.lowercase(Locale.ROOT)
         for (category in listOf("mult", "pattern", "text")) {
             val prefix = "reaction_${category}_"
             if (!key.startsWith(prefix)) continue
-            val reaction = Reaction.entries.firstOrNull { it.key == key.removePrefix(prefix) } ?: return null
+            val reaction = Reaction.entries.firstOrNull { key.removePrefix(prefix) in it.configKeys } ?: return null
             val multiplier = format(plugin.damage.multiplier(reaction))
-            val pattern = text("reactions.${reaction.key}.pattern", reaction.label)
+            val pattern = reactionText(reaction, "pattern", reaction.label)
             return when (category) {
                 "mult" -> multiplier
                 "pattern" -> legacyText(pattern)
-                else -> legacyText(text("reactions.${reaction.key}.text", text("formulas.default", "{pattern} &7x{mult}"))
+                else -> legacyText(reactionText(reaction, "text", text("formulas.default", "{pattern} &7x{mult}"))
                     .replace("{pattern}", pattern).replace("{mult}", multiplier))
             }
         }
